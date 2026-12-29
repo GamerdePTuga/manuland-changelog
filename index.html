@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b5d2e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Manuland">
+<title>Manuland Changelog</title>
+<style>
+  /* Identidade Manuland: verde corporativo sobre branco (manuland.pt) */
+  :root{--navy:#0b5d2e;--navy2:#178a43;--orange:#0b7a37;--bg:#f2f7f3;--ink:#12261a;--muted:#4b6355;
+        --green:#178a43;--red:#c81e1e;--amber:#b45309;--blue:#1d5fa8;--line:#dce8de}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);
+       padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  header{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;
+         padding:calc(18px + env(safe-area-inset-top)) 18px 18px}
+  header h1{margin:0;font-size:23px} header p{margin:6px 0 0;color:#d6f0e0;font-size:14px}
+  main{max-width:760px;margin:0 auto;padding:14px}
+  .card{background:#fff;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 2px 8px rgba(11,93,46,.10)}
+  label{display:block;font-size:13px;color:var(--muted);font-weight:700;margin:12px 0 4px}
+  input,select,textarea{width:100%;padding:12px;border:1px solid #c9dccf;border-radius:10px;font-size:16px;font-family:inherit;background:#fff}
+  textarea{min-height:84px;resize:vertical}
+  button{background:var(--orange);color:#fff;border:0;border-radius:14px;padding:15px 18px;font-size:16px;font-weight:700;cursor:pointer;margin-top:12px;width:100%}
+  button:active{opacity:.85} button:disabled{opacity:.5}
+  button.sec{background:#fff;color:var(--navy);border:2px solid var(--navy)}
+  button.mini{padding:8px 12px;font-size:13px;margin:0;border-radius:999px;width:auto}
+  button.ghost{background:#e7f2ea;color:var(--navy)}
+  button.on{background:var(--navy);color:#fff}
+  .tag{display:inline-block;color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+  .Feito{background:var(--green)} .Detalhe{background:var(--blue)} .Problema{background:var(--red)} .Mudança{background:#0f766e} .Material{background:var(--amber)}
+  .pendente{border:2px solid var(--amber)} button.material{background:var(--amber)}
+  .muted{color:var(--muted);font-size:13px} .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .big{font-size:20px;font-weight:800} .erro{color:var(--red);font-weight:700} .ok{color:var(--green);font-weight:700}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 2px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  .stat{background:#e7f2ea;border-radius:12px;padding:10px;text-align:center}
+  .stat b{display:block;font-size:22px} .stat span{font-size:12px;color:var(--muted);font-weight:700}
+  table{width:100%;border-collapse:collapse} td,th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+  .pontoBtns{display:flex;gap:6px;flex-wrap:wrap}
+  nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);
+      display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:10}
+  nav button{flex:1;background:none;color:var(--muted);margin:0;border-radius:0;padding:10px 2px;font-size:12px}
+  nav button.on{background:none;color:var(--orange)}
+  nav .ico{display:block;font-size:20px}
+  h2{margin:18px 0 4px;font-size:18px} p{line-height:1.45}
+  .codigo{font-size:26px;font-weight:800;letter-spacing:1px;color:var(--navy)}
+</style>
+</head>
+<body>
+<header>
+  <h1>📋 Manuland Changelog</h1>
+  <p id="subtitulo">Construímos espaços. Criamos confiança.</p>
+</header>
+<main>
+  <div id="avisoOrigem" class="card" style="display:none;border:2px solid var(--amber)">
+    <p style="margin:0"><b>⚠️ Atenção:</b> <span id="avisoOrigemTexto"></span></p>
+  </div>
+
+  <!-- Entrada: criar / juntar -->
+  <section id="entrada">
+    <div class="card">
+      <p class="muted" style="margin:0">☁️ Ligado ao Supabase — patrão e funcionários veem o mesmo.
+      No iPhone: Safari → <b>Partilhar → Adicionar ao ecrã principal</b> e fica como uma app.</p>
+    </div>
+    <div class="card">
+      <div class="big">🏢 Sou patrão — criar empresa</div>
+      <label for="novaEmpresa">Nome da empresa</label>
+      <input id="novaEmpresa" placeholder="Ex.: Manuland" autocomplete="off">
+      <label for="nomePatrao">O teu nome (patrão)</label>
+      <input id="nomePatrao" placeholder="Ex.: Patrão" autocomplete="name">
+      <label for="pinPatrao">🔐 O teu PIN de patrão (4 dígitos)</label>
+      <input id="pinPatrao" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="new-password" type="password">
+      <p class="muted">É este PIN que impede um funcionário de entrar como patrão só escrevendo o teu nome.</p>
+      <button id="criar">Criar empresa ONLINE</button>
+      <p id="criarEstado" class="muted"></p>
+    </div>
+    <div class="card">
+      <div class="big">👷 Sou funcionário — entrar com código</div>
+      <label for="codigo">Código da empresa</label>
+      <input id="codigo" placeholder="MANU-K7X2P9" autocomplete="off" style="text-transform:uppercase">
+      <label for="nomeFunc">O teu nome</label>
+      <input id="nomeFunc" placeholder="Ex.: Lobinho" autocomplete="name">
+      <label for="pinFunc">🔐 O teu PIN (4 dígitos)</label>
+      <input id="pinFunc" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="current-password" type="password">
+      <p class="muted">Nome novo? Entras como funcionário e o PIN que escreveres fica a ser o teu.
+      Nome que já existe (incluindo o patrão) exige o PIN certo.</p>
+      <button id="entrar">Entrar ONLINE</button>
+      <p id="entrarEstado" class="muted"></p>
+    </div>
+    <p class="muted">🔐 Cada pessoa tem o seu PIN de 4 dígitos. O PIN protege de colegas curiosos;
+    não é segurança bancária (protótipo). Não metas dados sensíveis.</p>
+  </section>
+
+  <!-- App -->
+  <section id="app" hidden>
+    <div class="card" id="avisoMigracaoPin" hidden>
+      <b>⚠️ PIN por pessoa</b>
+      <p class="muted" style="margin:6px 0 0">Precisa da migração no Supabase
+      (ficheiro changelog-trabalho-migracao-pin.sql). Até lá, quem tiver o código ainda entra sem PIN confirmado.</p>
+    </div>
+    <div class="card" id="avisoMigracaoFuncoes" hidden>
+      <b>⚠️ Funções e agenda de material</b>
+      <p class="muted" style="margin:6px 0 0">Precisam da migração v4.0 no Supabase
+      (ficheiro changelog-trabalho-migracao-funcoes.sql). Até lá, secretário e dia do material
+      podem não ficar guardados no servidor.</p>
+    </div>
+    <div class="card" id="avisoMigracao" hidden>
+      <b>⚠️ Obras e pedidos de material</b>
+      <p class="muted" style="margin:6px 0 0">Precisam da migração no Supabase
+      (ficheiro changelog-trabalho-migracao-obras.sql). O resto funciona na mesma.</p>
+    </div>
+    <div class="card" id="obraCard" hidden>
+      <label for="obraSel" style="margin-top:0">🏗️ Obra</label>
+      <select id="obraSel"></select>
+    </div>
+    <div id="aba-inicio">
+      <div class="card">
+        <div class="big" id="empresaNome">🏢 —</div>
+        <p class="muted" id="empresaInfo"></p>
+        <div class="stats">
+          <div class="stat"><b id="stEntradas">0</b><span>entradas hoje</span></div>
+          <div class="stat"><b id="stPresentes">0</b><span>presentes</span></div>
+          <div class="stat"><b id="stFaltas">0</b><span>atrasos/faltas</span></div>
+        </div>
+        <p class="muted" id="atualizado"></p>
+        <button class="sec" id="sincronizar">🔄 Sincronizar agora</button>
+      </div>
+      <div id="materialPendentes"></div>
+      <div class="card">
+        <div class="big">📊 Últimos 7 dias — entradas por funcionário</div>
+        <div id="semana"></div>
+      </div>
+      <h2>📋 Últimas entradas</h2>
+      <div id="feedInicio"></div>
+    </div>
+
+    <div id="aba-changelog" hidden>
+      <div class="card" id="novaEntradaCard">
+        <div class="big">✍️ Nova entrada</div>
+        <p class="muted" id="novaEntradaNota"></p>
+        <div class="chips" id="categorias"></div>
+        <div id="diaMaterialBox" hidden>
+          <label for="diaMaterial">📅 Dia pretendido do material</label>
+          <input id="diaMaterial" type="date">
+        </div>
+        <label for="texto">O que fizeste? (detalhes mínimos contam!)</label>
+        <textarea id="texto" placeholder="Ex.: o Manel esteve a chapar massa; o Henrique andou a limpar a obra"></textarea>
+        <button id="publicar">Publicar no changelog</button>
+        <p id="publicarEstado" class="muted"></p>
+      </div>
+      <div class="card" id="soVeCard" hidden>
+        <b>👀 A tua função é Funcionário: só vês.</b>
+        <p class="muted" style="margin:6px 0 0">Quem regista o que se fez é o encarregado/secretário.
+        O patrão define as funções na Equipa.</p>
+      </div>
+      <div class="chips" id="filtros"></div>
+      <div id="feed"></div>
+    </div>
+
+    <div id="aba-agenda" hidden>
+      <div class="card">
+        <div class="big">📦 Agenda de material</div>
+        <p class="muted" id="agendaInfo"></p>
+        <button id="pedirMaterial" class="material" hidden>📦 Pedir material (escolher o dia)</button>
+      </div>
+      <div id="agenda"></div>
+    </div>
+
+    <div id="aba-ponto" hidden>
+      <div class="card">
+        <div class="big">🕐 Folha de ponto de hoje</div>
+        <p class="muted" id="pontoInfo"></p>
+        <table><thead><tr><th>Funcionário</th><th>Estado</th></tr></thead>
+        <tbody id="ponto"></tbody></table>
+      </div>
+    </div>
+
+    <div id="aba-equipa" hidden>
+      <div class="card">
+        <div class="big">👥 Equipa</div>
+        <p class="muted">Código de entrada: <span class="codigo" id="codigoEquipa"></span></p>
+        <p class="muted">🧭 Funções (o patrão define): 👷 Funcionário só vê · 🦺 Encarregado regista
+        + pede material · 🗂️ Secretário marca presenças/faltas + regista · 👔 Patrão tudo + Mudança.</p>
+        <div id="equipa"></div>
+      </div>
+      <div class="card">
+        <div class="big">🏗️ Obras</div>
+        <div id="obras"></div>
+        <div id="criarObraBox" hidden>
+          <label for="novaObra">Nome da obra</label>
+          <input id="novaObra" placeholder="Ex.: Obra Porto Alto" autocomplete="off">
+          <button id="criarObra">➕ Criar obra</button>
+          <p id="obraEstado" class="muted"></p>
+        </div>
+      </div>
+      <div class="card" id="adicionarCard" hidden>
+        <div class="big">➕ Adicionar funcionário</div>
+        <label for="novoNome">Nome</label>
+        <input id="novoNome" placeholder="Ex.: Manel" autocomplete="off">
+        <label for="novoPin">🔐 PIN inicial dele (4 dígitos)</label>
+        <input id="novoPin" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" type="password">
+        <p class="muted">Diz-lhe este PIN: é com ele que entra. Pode mudá-lo depois.</p>
+        <label for="novoPapel">Papel</label>
+        <select id="novoPapel">
+          <option value="funcionario">Funcionário — só vê</option>
+          <option value="encarregado">Encarregado — regista + material</option>
+          <option value="secretario">Secretário — presenças + regista</option>
+        </select>
+        <button id="adicionar">Adicionar</button>
+        <p id="adicionarEstado" class="muted"></p>
+      </div>
+      <div class="card">
+        <button class="sec" id="sair">🚪 Sair desta empresa neste aparelho</button>
+        <p class="muted">☁️ Online via Supabase · atualiza sozinho a cada 8 segundos.</p>
+        <p class="muted">🔔 Notificações: o patrão recebe aviso de pedidos de material novos quando
+        esta página está aberta e sincroniza (e vê o contador na Agenda). Sem servidor de push,
+        com a página fechada não há notificação — é o limite honesto do protótipo.</p>
+        <button class="sec" id="ativarNotif" hidden>🔔 Ativar avisos de material neste aparelho</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav id="barra" hidden>
+  <button data-aba="inicio" class="on"><span class="ico">🏠</span>Início</button>
+  <button data-aba="changelog"><span class="ico">📋</span>Changelog</button>
+  <button data-aba="agenda"><span class="ico">📦</span><span id="agendaBadge">Agenda</span></button>
+  <button data-aba="ponto"><span class="ico">🕐</span>Ponto</button>
+  <button data-aba="equipa"><span class="ico">👥</span>Equipa</button>
+</nav>
+
+<script>
+"use strict";
+/* SHA-256 síncrono (para o hash do PIN bater certo com o Android,
+   mesmo sem crypto.subtle em contextos não seguros). */
+function sha256Hex(ascii) {
+  function rr(v, a) { return (v >>> a) | (v << (32 - a)); }
+  const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const bytes = [];
+  for (let i = 0; i < ascii.length; i++) bytes.push(ascii.charCodeAt(i) & 0xff);
+  const bitLen = bytes.length * 8;
+  bytes.push(0x80);
+  while (bytes.length % 64 !== 56) bytes.push(0);
+  for (let i = 7; i >= 0; i--) bytes.push(Math.floor(bitLen / Math.pow(2, i * 8)) & 0xff);
+  const w = new Array(64);
+  for (let block = 0; block < bytes.length; block += 64) {
+    for (let t = 0; t < 16; t++)
+      w[t] = (bytes[block + t*4] << 24) | (bytes[block + t*4 + 1] << 16) |
+             (bytes[block + t*4 + 2] << 8) | bytes[block + t*4 + 3];
+    for (let t = 16; t < 64; t++) {
+      const s0 = rr(w[t-15],7) ^ rr(w[t-15],18) ^ (w[t-15] >>> 3);
+      const s1 = rr(w[t-2],17) ^ rr(w[t-2],19) ^ (w[t-2] >>> 10);
+      w[t] = (w[t-16] + s0 + w[t-7] + s1) | 0;
+    }
+    let [a,b,c,d,e,f,g,h] = H;
+    for (let t = 0; t < 64; t++) {
+      const S1 = rr(e,6) ^ rr(e,11) ^ rr(e,25);
+      const ch = (e & f) ^ (~e & g);
+      const temp1 = (h + S1 + ch + K[t] + w[t]) | 0;
+      const S0 = rr(a,2) ^ rr(a,13) ^ rr(a,22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const temp2 = (S0 + maj) | 0;
+      h=g; g=f; f=e; e=(d+temp1)|0; d=c; c=b; b=a; a=(temp1+temp2)|0;
+    }
+    H = [(H[0]+a)|0,(H[1]+b)|0,(H[2]+c)|0,(H[3]+d)|0,(H[4]+e)|0,(H[5]+f)|0,(H[6]+g)|0,(H[7]+h)|0];
+  }
+  return H.map(x => (x >>> 0).toString(16).padStart(8, "0")).join("");
+}
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const SUPABASE_URL = "https://zrawgienkqjnunbncmkw.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpyYXdnaWVua3FqbnVuYm5jbWt3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1MzM1MzAsImV4cCI6MjExNDEwOTUzMH0.UAlirqkATCKkujSu1x-bDkljHJfYnBJRXb5KfJpaRuw";
+
+let empresa = null, eu = null, members = [], entries = [], attendance = [], worksites = [], obrasOk = true, filtroObra = "";
+let categoria = "Feito", filtro = "Hoje", timer = null, assinatura = "", pinOk = true, funcoesOk = true;
+const materialConhecido = new Set(); let materialSemeado = false;
+
+function erroRede(e) {
+  // «Failed to fetch» = o navegador nem conseguiu sair para a internet:
+  // sem ligação, página aberta como ficheiro/pré-visualização que bloqueia
+  // rede, ou servidor inalcançável. Traduzir para PT-PT claro.
+  let dica = "Sem ligação ao servidor. Verifica a internet (Wi-Fi/dados) e tenta outra vez.";
+  if (location.protocol === "file:")
+    dica = "Abriste a página como ficheiro local. Abre-a pelo link (GitHub Pages) ou usa a app Android — como ficheiro, muitos telemóveis bloqueiam a ligação.";
+  else if (window.self !== window.top)
+    dica = "Estás numa pré-visualização dentro de outra app, que pode bloquear a internet. Abre a página pelo link no navegador (Chrome/Safari) ou usa a app Android.";
+  else if (!navigator.onLine)
+    dica = "O telemóvel diz que está sem internet. Liga o Wi-Fi ou os dados e tenta outra vez.";
+  const err = new Error(dica);
+  err.rede = true; err.original = e && e.message;
+  return err;
+}
+async function api(metodo, path, corpo, prefer) {
+  let ultimoErro = null;
+  for (let tentativa = 0; tentativa < 2; tentativa++) { // 1 retry automático
+    const ctrl = ("AbortController" in window) ? new AbortController() : null;
+    const relogio = ctrl ? setTimeout(() => ctrl.abort(), 15000) : null; // timeout 15s
+    try {
+      const r = await fetch(SUPABASE_URL + "/rest/v1/" + path, {
+        method: metodo,
+        headers: Object.assign({
+          apikey: SUPABASE_KEY,
+          Authorization: "Bearer " + SUPABASE_KEY,
+          "Content-Type": "application/json"
+        }, prefer ? { Prefer: prefer } : {}),
+        body: corpo ? JSON.stringify(corpo) : undefined,
+        signal: ctrl ? ctrl.signal : undefined
+      });
+      if (relogio) clearTimeout(relogio);
+      const texto = await r.text();
+      if (!r.ok) throw new Error("HTTP " + r.status + ": " + texto);
+      return texto ? JSON.parse(texto) : null;
+    } catch (e) {
+      if (relogio) clearTimeout(relogio);
+      if (e && /^HTTP /.test(e.message)) throw e; // erro do servidor: não repetir
+      ultimoErro = e;
+      if (tentativa === 0) await new Promise(res => setTimeout(res, 1200));
+    }
+  }
+  throw erroRede(ultimoErro);
+}
+const novoId = () => (crypto.randomUUID ? crypto.randomUUID() :
+  "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
+    const r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 0x3 | 0x8)).toString(16);
+  }));
+function hojeISO(d) {
+  d = d || new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+const papelTexto = r => r === "patrao" ? "Patrão" : r === "encarregado" ? "Encarregado"
+  : r === "secretario" ? "Secretário" : "Funcionário";
+const funcaoDescricao = r => r === "patrao" ? "tudo + Mudança + definir funções"
+  : r === "encarregado" ? "regista o que se fez + pede material"
+  : r === "secretario" ? "marca presenças/faltas + regista o que se fez" : "só vê";
+/* Funções v4.0: funcionário só vê; encarregado regista+material;
+   secretário presenças+regista; patrão tudo+Mudança. */
+const podeEscrever = () => eu && ["patrao", "encarregado", "secretario"].includes(eu.role);
+const podeMaterial = () => eu && ["patrao", "encarregado"].includes(eu.role);
+const estadoTexto = s => s === "presente" ? "✅ Presente" : s === "atraso" ? "🟠 Atraso" : s === "falta" ? "❌ Falta" : "— por registar";
+const souPatrao = () => eu && eu.role === "patrao";
+/* PIN por pessoa (v3.1): guardado como SHA-256(empresaId + ":" + PIN).
+   Protege de colegas curiosos; não é segurança bancária (RLS protótipo). */
+const pinValido = pin => /^\d{4}$/.test(pin || "");
+const hashPin = (empresaId, pin) => sha256Hex(empresaId + ":" + pin);
+function gerarCodigo(nomeEmpresa) {
+  let base = nomeEmpresa.replace(/[^A-Za-zÀ-ÿ]/g, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+  base = base.slice(0, 4) || "EMPR";
+  const alfabeto = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const rnd = new Uint32Array(6);
+  (crypto.getRandomValues ? crypto : { getRandomValues: a => a.map(() => Math.random() * 4294967296) }).getRandomValues(rnd);
+  return base + "-" + [...rnd].map(n => alfabeto[n % alfabeto.length]).join("");
+}
+const possoPonto = () => eu && (eu.role === "patrao" || eu.role === "secretario");
+
+function guardarSessao() {
+  localStorage.setItem("changelog_web_sessao", JSON.stringify({
+    companyId: empresa.id, code: empresa.code, memberId: eu.id, name: eu.name
+  }));
+}
+function limparSessao() { localStorage.removeItem("changelog_web_sessao"); }
+
+async function sincronizar(forcar) {
+  if (!empresa) return;
+  try { await api("GET", "changelog_entries?select=due_date&limit=1"); funcoesOk = true; }
+  catch (e) { funcoesOk = false; }
+  let ws = null;
+  try { ws = await api("GET", "worksites?company_id=eq." + empresa.id + "&select=*&order=created_at.asc"); obrasOk = true; }
+  catch (e) { obrasOk = false; }
+  const [ms, es, as] = await Promise.all([
+    api("GET", "members?company_id=eq." + empresa.id + "&select=*&order=created_at.asc"),
+    api("GET", "changelog_entries?company_id=eq." + empresa.id + "&select=*&order=entry_date.desc,entry_time.desc&limit=500"),
+    api("GET", "attendance?company_id=eq." + empresa.id + "&select=*")
+  ]);
+  const sig = JSON.stringify([ws, ms, es, as]).length + "|" + JSON.stringify(es).length + "|" + JSON.stringify(as).length;
+  if (ws) worksites = ws;
+  if (filtroObra && !worksites.some(w => w.id === filtroObra)) filtroObra = "";
+  if (ms.length) pinOk = "pin_hash" in ms[0];
+  for (const m of ms) {
+    if (m.is_responsible && m.role !== "patrao" && m.role !== "secretario") m.role = "secretario";
+    m.is_responsible = m.role === "secretario";
+  }
+  members = ms; entries = es; attendance = as;
+  detetarMaterialNovo(es);
+  const novoEu = members.find(m => eu && m.id === eu.id) ||
+                 members.find(m => eu && m.name.toLowerCase() === eu.name.toLowerCase());
+  if (novoEu) eu = novoEu;
+  if (forcar || sig !== assinatura) { assinatura = sig; desenhar(); }
+  $("atualizado").textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-PT") + " · ☁️ Supabase";
+}
+
+const naObra = e => !filtroObra || e.worksite_id === filtroObra;
+const nomeObra = id => { const w = worksites.find(x => x.id === id); return w ? w.name : ""; };
+
+function cartaoEntrada(e) {
+  const podeApagar = eu && (e.member_id === eu.id || souPatrao());
+  const pendente = e.category === "Material" && e.status !== "tratado";
+  let material = "";
+  if (e.category === "Material") {
+    material = pendente
+      ? '<p><b style="color:var(--amber)">📦 Pedido pendente — à espera do patrão</b></p>' +
+        (souPatrao() ? '<button class="material" data-tratar="' + esc(e.id) + '">📦 Marcar como tratado / enviado ao distribuidor</button>' : "")
+      : '<p><b style="color:var(--green)">✅ Tratado — enviado ao distribuidor</b></p>';
+  }
+  return '<article class="card' + (pendente ? " pendente" : "") + '"><div class="row"><b>' + esc(e.author_name) + '</b>' +
+    '<span class="tag ' + esc(e.category) + '">' + esc(e.category) + "</span></div>" +
+    '<div class="muted">' + esc(e.entry_date) + " · " + esc(String(e.entry_time).slice(0, 5)) +
+    (nomeObra(e.worksite_id) ? " · 🏗️ " + esc(nomeObra(e.worksite_id)) : "") + "</div>" +
+    "<p>" + esc(e.body) + "</p>" +
+    (e.category === "Material" && e.due_date ? "<p><b>📅 Para o dia: " + esc(e.due_date) + "</b></p>" : "") +
+    material +
+    (podeApagar ? '<button class="mini ghost" data-apagar="' + esc(e.id) + '">🗑 Apagar</button>' : "") +
+    "</article>";
+}
+
+function desenhar() {
+  if (!empresa || !eu) return;
+  const hoje = hojeISO();
+  const ontemD = new Date(); ontemD.setDate(ontemD.getDate() - 1);
+  const ontem = hojeISO(ontemD);
+  const visiveis = entries.filter(naObra);
+  const deHoje = visiveis.filter(e => e.entry_date === hoje);
+  const pontoHoje = {};
+  for (const a of attendance)
+    if (a.day === hoje && (!filtroObra || a.worksite_id === filtroObra) &&
+        !(a.member_id in pontoHoje)) pontoHoje[a.member_id] = a.status;
+  const equipa = members.filter(m => m.role !== "patrao");
+  const conta = s => equipa.filter(m => pontoHoje[m.id] === s).length;
+
+  $("subtitulo").textContent = "🏢 " + empresa.name + " · " + eu.name + " — " + papelTexto(eu.role) +
+    " (" + funcaoDescricao(eu.role) + ") · ☁️ online";
+  $("empresaNome").textContent = "🏢 " + empresa.name;
+  $("empresaInfo").textContent = "Código de entrada: " + empresa.code + " · és " + eu.name + " (" + papelTexto(eu.role) + ")";
+  $("stEntradas").textContent = deHoje.length;
+  $("stPresentes").textContent = conta("presente");
+  $("stFaltas").textContent = conta("atraso") + conta("falta");
+  $("codigoEquipa").textContent = empresa.code;
+  $("avisoMigracao").hidden = obrasOk;
+  $("avisoMigracaoFuncoes").hidden = funcoesOk;
+  $("novaEntradaCard").hidden = !podeEscrever();
+  $("soVeCard").hidden = podeEscrever();
+  $("novaEntradaNota").textContent = souPatrao() ? "Como patrão podes publicar tudo, incluindo «Mudança»."
+    : podeMaterial() ? "«Mudança» só o patrão publica. Material: escolhe o dia pretendido."
+    : "«Mudança» só o patrão publica. Pedidos de material são do encarregado.";
+  $("ativarNotif").hidden = !(souPatrao() && "Notification" in window && Notification.permission === "default");
+  $("avisoMigracaoPin").hidden = pinOk;
+  $("obraCard").hidden = !worksites.length;
+  const sel = $("obraSel");
+  const opcoes = '<option value="">Todas as obras</option>' +
+    worksites.map(w => '<option value="' + esc(w.id) + '">' + esc(w.name) + "</option>").join("");
+  if (sel.innerHTML !== opcoes) sel.innerHTML = opcoes;
+  sel.value = filtroObra;
+  desenharCategorias();
+
+  const pendentes = souPatrao()
+    ? visiveis.filter(e => e.category === "Material" && e.status !== "tratado") : [];
+  const pendentesTodos = entries.filter(e => e.category === "Material" && e.status !== "tratado").length;
+  $("agendaBadge").textContent = "Agenda" + (souPatrao() && pendentesTodos ? " (" + pendentesTodos + ")" : "");
+  $("materialPendentes").innerHTML = pendentes.length
+    ? "<h2>🔔 📦 " + pendentes.length + " pedido(s) de material pendente(s) — vê a Agenda</h2>" +
+      pendentes.map(cartaoEntrada).join("")
+    : "";
+  /* Agenda partilhada por obra: pedidos por dia pretendido */
+  const pedidos = visiveis.filter(e => e.category === "Material").slice().sort((a, b) => {
+    const at = a.status === "tratado", bt = b.status === "tratado";
+    if (at !== bt) return at ? 1 : -1;
+    return String(a.due_date || "9999").localeCompare(String(b.due_date || "9999")) ||
+           String(a.entry_date + a.entry_time).localeCompare(String(b.entry_date + b.entry_time));
+  });
+  $("agendaInfo").textContent = "Pedidos de material por dia pretendido" +
+    (filtroObra ? " nesta obra." : " (todas as obras — escolhe uma obra acima para filtrar).") +
+    (souPatrao() ? " Marca «tratado» quando enviares ao distribuidor." : "");
+  $("pedirMaterial").hidden = !podeMaterial();
+  let grupoAnterior = null, agendaHtml = "";
+  for (const e of pedidos) {
+    const grupo = (e.status === "tratado" ? "tratado|" : "pendente|") + (e.due_date || "sem-dia");
+    if (grupo !== grupoAnterior) {
+      grupoAnterior = grupo;
+      agendaHtml += "<h2>" + (e.status === "tratado" ? "✅ Tratados"
+        : !e.due_date ? "📦 Pendentes — sem dia marcado" : "📅 " + esc(e.due_date)) + "</h2>";
+    }
+    agendaHtml += cartaoEntrada(e);
+  }
+  $("agenda").innerHTML = agendaHtml || '<div class="card muted">Sem pedidos de material. 📦</div>';
+  $("obras").innerHTML = worksites.length
+    ? worksites.map(w => '<div class="row" style="padding:9px 0;border-bottom:1px solid var(--line)">' +
+        "<div><b>🏗️ " + esc(w.name) + '</b><div class="muted">' +
+        entries.filter(e => e.worksite_id === w.id).length + " entradas nesta obra</div></div></div>").join("")
+    : '<p class="muted">' + (souPatrao() ? "Ainda sem obras. Cria a primeira (ex.: Obra de Torres Vedras)." : "O patrão ainda não criou obras.") + "</p>";
+  $("criarObraBox").hidden = !souPatrao();
+
+  const limiteD = new Date(); limiteD.setDate(limiteD.getDate() - 6);
+  const limite = hojeISO(limiteD);
+  $("semana").innerHTML = members.map(m => {
+    const minhas = visiveis.filter(e => e.member_id === m.id && e.entry_date >= limite);
+    const detalhes = minhas.filter(e => e.category === "Detalhe").length;
+    return "<p>• <b>" + esc(m.name) + "</b> (" + esc(papelTexto(m.role)) + "): " + minhas.length +
+      " entradas" + (detalhes ? ", " + detalhes + " de detalhe 🔍" : "") + "</p>";
+  }).join("") || '<p class="muted">Sem funcionários ainda.</p>';
+
+  $("feedInicio").innerHTML = visiveis.slice(0, 10).map(cartaoEntrada).join("") ||
+    '<div class="card muted">Ainda sem entradas no changelog.</div>';
+
+  const filtradas = filtro === "Hoje" ? deHoje :
+                    filtro === "Ontem" ? visiveis.filter(e => e.entry_date === ontem) : visiveis;
+  $("feed").innerHTML = filtradas.map(cartaoEntrada).join("") ||
+    '<div class="card muted">Sem entradas ' + esc(filtro.toLowerCase()) + ".</div>";
+  document.querySelectorAll("[data-apagar]").forEach(b =>
+    b.addEventListener("click", () => apagarEntrada(b.getAttribute("data-apagar"))));
+  document.querySelectorAll("[data-tratar]").forEach(b =>
+    b.addEventListener("click", () => tratarMaterial(b.getAttribute("data-tratar"))));
+
+  const todasObras = !filtroObra && worksites.length > 0;
+  $("pontoInfo").textContent = todasObras
+    ? "🏗️ Estás a ver todas as obras. Escolhe uma obra no seletor acima para marcar o ponto dela."
+    : possoPonto()
+    ? "És " + (souPatrao() ? "o patrão" : "o secretário") + " — podes marcar presenças, atrasos e faltas."
+    : "Só o secretário ou o patrão marcam presenças/faltas. Tu vês em direto.";
+  $("ponto").innerHTML = equipa.map(m => {
+    const estado = pontoHoje[m.id];
+    const botoes = possoPonto() && !todasObras
+      ? '<div class="pontoBtns">' + ["presente", "atraso", "falta"].map(s =>
+          '<button class="mini ' + (estado === s ? "on" : "ghost") + '" data-ponto="' + esc(m.id) + "|" + s + '">' +
+          esc(estadoTexto(s)) + "</button>").join("") + "</div>"
+      : esc(estadoTexto(estado));
+    return "<tr><td><b>" + esc(m.name) + "</b>" + (m.role === "secretario" ? " 🗂️" : "") +
+      '<div class="muted">' + esc(papelTexto(m.role)) + "</div></td><td>" + botoes + "</td></tr>";
+  }).join("") || '<tr><td colspan="2" class="muted">Sem funcionários ainda.</td></tr>';
+  document.querySelectorAll("[data-ponto]").forEach(b =>
+    b.addEventListener("click", () => {
+      const [id, s] = b.getAttribute("data-ponto").split("|");
+      marcarPonto(id, s);
+    }));
+
+  $("equipa").innerHTML = members.map(m =>
+    '<div class="row" style="padding:9px 0;border-bottom:1px solid var(--line)"><div><b>' + esc(m.name) + "</b>" +
+    "" +
+    '<div class="muted">' + esc(papelTexto(m.role)) + " — " + esc(funcaoDescricao(m.role)) +
+    (eu && m.id === eu.id ? " · és tu" : "") + "</div>" +
+    '<div class="muted">' + (m.pin_hash ? "🔐 PIN definido" : "🔐 Sem PIN ainda — define na primeira entrada (patrão: entra tu primeiro!)") + "</div></div>" +
+    '<div style="display:flex;flex-direction:column;gap:6px">' +
+    (souPatrao() && m.role !== "patrao"
+      ? '<select data-funcao="' + esc(m.id) + '" aria-label="Função de ' + esc(m.name) + '">' +
+        ["funcionario", "encarregado", "secretario"].map(r =>
+          '<option value="' + r + '"' + (m.role === r ? " selected" : "") + ">" +
+          esc(papelTexto(r)) + "</option>").join("") + "</select>" : "") +
+    (eu && m.id === eu.id
+      ? '<button class="mini ghost" data-pin="' + esc(m.id) + '">🔐 Mudar o meu PIN</button>'
+      : souPatrao() ? '<button class="mini ghost" data-pin="' + esc(m.id) + '">🔐 Repor PIN</button>' : "") +
+    "</div></div>"
+  ).join("");
+  document.querySelectorAll("[data-funcao]").forEach(sel =>
+    sel.addEventListener("change", () => definirFuncao(sel.getAttribute("data-funcao"), sel.value)));
+  document.querySelectorAll("[data-pin]").forEach(b =>
+    b.addEventListener("click", () => definirPin(b.getAttribute("data-pin"))));
+  $("adicionarCard").hidden = !souPatrao();
+}
+
+function detetarMaterialNovo(es) {
+  const novos = [];
+  for (const e of es) {
+    if (e.category !== "Material" || e.status === "tratado") continue;
+    if (materialSemeado && !materialConhecido.has(e.id)) novos.push(e);
+    materialConhecido.add(e.id);
+  }
+  materialSemeado = true;
+  if (novos.length && souPatrao()) {
+    const p = novos[0];
+    const texto = p.author_name + ": " + p.body +
+      (p.due_date ? " (para " + p.due_date + ")" : "") +
+      (novos.length > 1 ? " · +" + (novos.length - 1) + " pedido(s)" : "");
+    if ("Notification" in window && Notification.permission === "granted")
+      try { new Notification("📦 Novo pedido de material — Manuland Changelog", { body: texto }); } catch (e) {}
+  }
+}
+function abrirApp() {
+  $("entrada").hidden = true;
+  $("app").hidden = false;
+  $("barra").hidden = false;
+  guardarSessao();
+  sincronizar(true).catch(e => { $("atualizado").innerHTML = '<span class="erro">⚠️ ' + esc(e.message) + "</span>"; });
+  clearInterval(timer);
+  timer = setInterval(() => {
+    if (!document.hidden) sincronizar(false).catch(() => {});
+  }, 8000);
+}
+
+async function criarEmpresa() {
+  const ne = $("novaEmpresa").value.trim(), np = $("nomePatrao").value.trim();
+  const pin = $("pinPatrao").value.trim();
+  if (!ne || !np) { $("criarEstado").innerHTML = '<span class="erro">Preenche os dois nomes.</span>'; return; }
+  if (!pinValido(pin)) { $("criarEstado").innerHTML = '<span class="erro">O PIN do patrão tem de ter 4 dígitos.</span>'; return; }
+  $("criar").disabled = true;
+  $("criarEstado").textContent = "A criar…";
+  try {
+    const code = gerarCodigo(ne);
+    const comp = { id: novoId(), name: ne, code: code };
+    await api("POST", "companies", comp, "return=minimal");
+    const patrao = { id: novoId(), company_id: comp.id, name: np, role: "patrao", is_responsible: false,
+                     pin_hash: hashPin(comp.id, pin) };
+    try { await api("POST", "members", patrao, "return=minimal"); }
+    catch (e) {
+      if (!String(e.message).includes("pin_hash")) throw e;
+      pinOk = false; // migração do PIN ainda não correu: degrada sem crashar
+      const semPin = Object.assign({}, patrao); delete semPin.pin_hash;
+      await api("POST", "members", semPin, "return=minimal");
+    }
+    empresa = comp; eu = patrao;
+    abrirApp();
+    alert("✅ Empresa ONLINE criada!\n\nCódigo de entrada da «" + ne + "»:\n\n" + code +
+          "\n\nOs funcionários entram com este código + nome + PIN deles. O teu PIN de patrão é só teu — não o partilhes." +
+          (pinOk ? "" : "\n\n⚠️ Falta a migração do PIN no Supabase (changelog-trabalho-migracao-pin.sql): até lá o PIN ainda não fica guardado no servidor."));
+  } catch (e) {
+    $("criarEstado").innerHTML = '<span class="erro">❌ ' + esc(e.message) + "</span>";
+  } finally { $("criar").disabled = false; }
+}
+
+async function entrarCodigo() {
+  const cod = $("codigo").value.trim().toUpperCase(), nome = $("nomeFunc").value.trim();
+  const pin = $("pinFunc").value.trim();
+  if (!cod || !nome) { $("entrarEstado").innerHTML = '<span class="erro">Preenche o código e o teu nome.</span>'; return; }
+  if (!pinValido(pin)) { $("entrarEstado").innerHTML = '<span class="erro">O PIN tem de ter 4 dígitos.</span>'; return; }
+  $("entrar").disabled = true;
+  $("entrarEstado").textContent = "A entrar…";
+  try {
+    const cs = await api("GET", "companies?code=eq." + encodeURIComponent(cod) + "&select=*");
+    if (!cs.length) throw new Error("Código não encontrado no Supabase.");
+    empresa = cs[0];
+    const ms = await api("GET", "members?company_id=eq." + empresa.id + "&select=*&order=created_at.asc");
+    if (ms.length) pinOk = "pin_hash" in ms[0];
+    eu = ms.find(m => m.name.toLowerCase() === nome.toLowerCase()) || null;
+    if (eu && pinOk && eu.pin_hash && eu.pin_hash !== hashPin(empresa.id, pin))
+      throw new Error("PIN errado. Não entras como " + eu.name + ".");
+    if (eu && pinOk && !eu.pin_hash) {
+      // membro antigo sem PIN: primeira entrada v3.1 define-o
+      eu.pin_hash = hashPin(empresa.id, pin);
+      await api("PATCH", "members?id=eq." + encodeURIComponent(eu.id),
+        { pin_hash: eu.pin_hash }, "return=minimal");
+      alert("🔐 PIN definido para " + eu.name + ". Guarda-o bem.");
+    }
+    if (!eu) {
+      eu = { id: novoId(), company_id: empresa.id, name: nome, role: "funcionario", is_responsible: false,
+             pin_hash: hashPin(empresa.id, pin) };
+      try { await api("POST", "members", eu, "return=minimal"); }
+      catch (e) {
+        if (!String(e.message).includes("pin_hash")) throw e;
+        pinOk = false;
+        const semPin = Object.assign({}, eu); delete semPin.pin_hash;
+        await api("POST", "members", semPin, "return=minimal");
+      }
+    }
+    if (!pinOk) alert("⚠️ Falta a migração do PIN no Supabase: o PIN ainda não é confirmado no servidor.");
+    abrirApp();
+  } catch (e) {
+    $("entrarEstado").innerHTML = '<span class="erro">❌ ' + esc(e.message) + "</span>";
+  } finally { $("entrar").disabled = false; }
+}
+
+async function publicar() {
+  if (!podeEscrever()) { $("publicarEstado").innerHTML = '<span class="erro">👀 A tua função só vê.</span>'; return; }
+  const texto = $("texto").value.trim();
+  if (!texto) { $("publicarEstado").innerHTML = '<span class="erro">Escreve primeiro o que fizeste.</span>'; return; }
+  $("publicar").disabled = true;
+  try {
+    const agora = new Date();
+    const corpo = {
+      id: novoId(), company_id: empresa.id, member_id: eu.id, author_name: eu.name,
+      entry_date: hojeISO(agora),
+      entry_time: String(agora.getHours()).padStart(2, "0") + ":" + String(agora.getMinutes()).padStart(2, "0"),
+      category: categoria, body: texto
+    };
+    if (obrasOk) {
+      const obraId = filtroObra || (worksites[0] && worksites[0].id);
+      if (obraId) corpo.worksite_id = obraId;
+      if (categoria === "Material") corpo.status = "pendente";
+    }
+    if (funcoesOk && categoria === "Material" && $("diaMaterial").value)
+      corpo.due_date = $("diaMaterial").value;
+    await api("POST", "changelog_entries", corpo, "return=minimal");
+    $("texto").value = "";
+    $("publicarEstado").innerHTML = '<span class="ok">✅ Publicado.</span>';
+    await sincronizar(true);
+  } catch (e) {
+    $("publicarEstado").innerHTML = '<span class="erro">❌ ' + esc(e.message) + "</span>";
+  } finally { $("publicar").disabled = false; }
+}
+
+async function apagarEntrada(id) {
+  if (!confirm("Apagar esta entrada do changelog?")) return;
+  try {
+    await api("DELETE", "changelog_entries?id=eq." + encodeURIComponent(id), null, "return=minimal");
+    await sincronizar(true);
+  } catch (e) { alert("❌ " + e.message); }
+}
+
+async function marcarPonto(memberId, status) {
+  try {
+    let filtro = "attendance?company_id=eq." + empresa.id + "&member_id=eq." + memberId + "&day=eq." + hojeISO();
+    const corpo = { company_id: empresa.id, member_id: memberId, day: hojeISO(), status: status };
+    if (obrasOk) {
+      if (filtroObra) { corpo.worksite_id = filtroObra; filtro += "&worksite_id=eq." + filtroObra; }
+      else filtro += "&worksite_id=is.null";
+    }
+    const atualizados = await api("PATCH", filtro, { status: status }, "return=representation");
+    if (!atualizados || !atualizados.length)
+      await api("POST", "attendance", corpo, "return=minimal");
+    await sincronizar(true);
+  } catch (e) { alert("❌ " + e.message); }
+}
+
+async function tratarMaterial(id) {
+  if (!obrasOk) { alert("⚠️ Falta a migração das obras no Supabase para guardar o estado."); return; }
+  try {
+    await api("PATCH", "changelog_entries?id=eq." + encodeURIComponent(id),
+      { status: "tratado" }, "return=minimal");
+    await sincronizar(true);
+  } catch (e) { alert("❌ " + e.message); }
+}
+
+async function criarObra() {
+  const nome = $("novaObra").value.trim();
+  if (!nome) { $("obraEstado").innerHTML = '<span class="erro">Escreve o nome da obra.</span>'; return; }
+  $("criarObra").disabled = true;
+  try {
+    const obra = { id: novoId(), company_id: empresa.id, name: nome };
+    await api("POST", "worksites", obra, "return=minimal");
+    filtroObra = obra.id;
+    $("novaObra").value = "";
+    $("obraEstado").innerHTML = '<span class="ok">✅ Obra criada.</span>';
+    await sincronizar(true);
+  } catch (e) {
+    $("obraEstado").innerHTML = '<span class="erro">❌ ' + esc(e.message) +
+      " (correste a migração das obras no Supabase?)</span>";
+  } finally { $("criarObra").disabled = false; }
+}
+
+async function definirFuncao(memberId, role) {
+  try {
+    await api("PATCH", "members?id=eq." + encodeURIComponent(memberId),
+      { role: role, is_responsible: role === "secretario" }, "return=minimal");
+    await sincronizar(true);
+  } catch (e) {
+    alert("❌ " + e.message + (String(e.message).includes("secretario")
+      ? " (correste a migração v4.0 das funções no Supabase?)" : ""));
+    await sincronizar(true).catch(() => {});
+  }
+}
+
+async function definirPin(memberId) {
+  const m = members.find(x => x.id === memberId);
+  if (!m) return;
+  const pin = prompt("🔐 Novo PIN de " + m.name + " (4 dígitos):");
+  if (pin === null) return;
+  if (!pinValido(pin.trim())) { alert("O PIN tem de ter 4 dígitos."); return; }
+  if (prompt("Repete o PIN de " + m.name + ":") !== pin) { alert("Os PINs não coincidem."); return; }
+  if (!pinOk) { alert("⚠️ Falta a migração do PIN no Supabase (changelog-trabalho-migracao-pin.sql) para guardar PINs no servidor."); return; }
+  try {
+    await api("PATCH", "members?id=eq." + encodeURIComponent(memberId),
+      { pin_hash: hashPin(empresa.id, pin.trim()) }, "return=minimal");
+    alert("🔐 PIN de " + m.name + " guardado. Diz-lho só a ele.");
+    await sincronizar(true);
+  } catch (e) { alert("❌ " + e.message); }
+}
+
+async function adicionarFuncionario() {
+  const nome = $("novoNome").value.trim();
+  const pin = $("novoPin").value.trim();
+  if (!nome) { $("adicionarEstado").innerHTML = '<span class="erro">Escreve o nome.</span>'; return; }
+  if (!pinValido(pin)) { $("adicionarEstado").innerHTML = '<span class="erro">Define um PIN inicial de 4 dígitos para ele.</span>'; return; }
+  $("adicionar").disabled = true;
+  try {
+    const novo = {
+      id: novoId(), company_id: empresa.id, name: nome,
+      role: $("novoPapel").value, is_responsible: $("novoPapel").value === "secretario",
+      pin_hash: hashPin(empresa.id, pin)
+    };
+    try { await api("POST", "members", novo, "return=minimal"); }
+    catch (e) {
+      if (!String(e.message).includes("pin_hash")) throw e;
+      pinOk = false;
+      const semPin = Object.assign({}, novo); delete semPin.pin_hash;
+      await api("POST", "members", semPin, "return=minimal");
+    }
+    $("novoNome").value = ""; $("novoPin").value = "";
+    $("adicionarEstado").innerHTML = '<span class="ok">✅ Adicionado. Ele entra com o código ' + esc(empresa.code) +
+      ", este nome e o PIN inicial." + (pinOk ? "" : " ⚠️ Falta a migração do PIN no Supabase.") + "</span>";
+    await sincronizar(true);
+  } catch (e) {
+    $("adicionarEstado").innerHTML = '<span class="erro">❌ ' + esc(e.message) + "</span>";
+  } finally { $("adicionar").disabled = false; }
+}
+
+/* chips de categoria: «Mudança» só o patrão publica */
+function desenharCategorias() {
+  const cats = souPatrao()
+    ? ["Feito", "Detalhe", "Problema", "Mudança", "Material"]
+    : podeMaterial() ? ["Feito", "Detalhe", "Problema", "Material"]
+    : podeEscrever() ? ["Feito", "Detalhe", "Problema"] : [];
+  if (!cats.includes(categoria)) categoria = "Feito";
+  $("categorias").innerHTML = "";
+  for (const c of cats) {
+    const b = document.createElement("button");
+    b.className = "mini " + (c === categoria ? "on" : "ghost");
+    b.textContent = c === "Material" ? "📦 Material" : c;
+    b.addEventListener("click", () => { categoria = c; desenharCategorias(); });
+    $("categorias").appendChild(b);
+  }
+  $("diaMaterialBox").hidden = categoria !== "Material";
+  if (categoria === "Material" && !$("diaMaterial").value) {
+    const amanha = new Date(); amanha.setDate(amanha.getDate() + 1);
+    $("diaMaterial").value = hojeISO(amanha);
+  }
+}
+for (const f of ["Hoje", "Ontem", "Todos"]) {
+  const b = document.createElement("button");
+  b.className = "mini " + (f === filtro ? "on" : "ghost");
+  b.textContent = f;
+  b.addEventListener("click", () => {
+    filtro = f;
+    [...$("filtros").children].forEach(x => x.className = "mini " + (x.textContent === f ? "on" : "ghost"));
+    desenhar();
+  });
+  $("filtros").appendChild(b);
+}
+document.querySelectorAll("nav button").forEach(b =>
+  b.addEventListener("click", () => {
+    const aba = b.getAttribute("data-aba");
+    document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
+    for (const a of ["inicio", "changelog", "agenda", "ponto", "equipa"])
+      $("aba-" + a).hidden = a !== aba;
+    window.scrollTo(0, 0);
+  }));
+
+$("criar").addEventListener("click", criarEmpresa);
+$("entrar").addEventListener("click", entrarCodigo);
+$("publicar").addEventListener("click", publicar);
+$("criarObra").addEventListener("click", criarObra);
+$("obraSel").addEventListener("change", () => { filtroObra = $("obraSel").value; desenhar(); });
+$("adicionar").addEventListener("click", adicionarFuncionario);
+$("pedirMaterial").addEventListener("click", () => {
+  categoria = "Material"; desenharCategorias();
+  document.querySelector('[data-aba="changelog"]').click();
+  $("texto").focus();
+});
+$("ativarNotif").addEventListener("click", async () => {
+  if ("Notification" in window) await Notification.requestPermission();
+  desenhar();
+});
+$("sincronizar").addEventListener("click", () =>
+  sincronizar(true).catch(e => alert("❌ " + e.message)));
+$("sair").addEventListener("click", () => {
+  if (!confirm("Sair desta empresa neste aparelho? Os dados ficam no Supabase.")) return;
+  limparSessao();
+  clearInterval(timer);
+  empresa = eu = null; assinatura = ""; filtroObra = ""; worksites = []; pinOk = true;
+  $("app").hidden = true; $("barra").hidden = true; $("entrada").hidden = false;
+  $("subtitulo").textContent = "Construímos espaços. Criamos confiança.";
+});
+
+/* aviso se a página foi aberta como ficheiro ou em pré-visualização:
+   nesses contextos o telemóvel pode bloquear o fetch («Failed to fetch») */
+(function () {
+  let texto = "";
+  if (location.protocol === "file:")
+    texto = "abriste esta página como ficheiro local. Alguns telemóveis bloqueiam a ligação ao servidor assim («Failed to fetch»). O certo é abrir pelo link publicado (GitHub Pages) no Chrome/Safari, ou usar a app Android.";
+  else if (window.self !== window.top)
+    texto = "estás a ver esta página dentro de outra app (pré-visualização), que pode bloquear a ligação ao servidor («Failed to fetch»). Abre o link publicado no Chrome/Safari, ou usa a app Android.";
+  if (texto) { $("avisoOrigemTexto").textContent = texto; $("avisoOrigem").style.display = ""; }
+})();
+
+/* retomar sessão guardada */
+(async () => {
+  try {
+    const s = JSON.parse(localStorage.getItem("changelog_web_sessao") || "null");
+    if (!s || !s.code) return;
+    const cs = await api("GET", "companies?code=eq." + encodeURIComponent(s.code) + "&select=*");
+    if (!cs.length) { limparSessao(); return; }
+    empresa = cs[0];
+    const ms = await api("GET", "members?company_id=eq." + empresa.id + "&select=*");
+    eu = ms.find(m => m.id === s.memberId) ||
+         ms.find(m => s.name && m.name.toLowerCase() === s.name.toLowerCase()) || null;
+    if (!eu) { limparSessao(); empresa = null; return; }
+    abrirApp();
+  } catch (e) { /* sem rede: fica no ecrã de entrada */ }
+})();
+</script>
+</body>
+</html>
