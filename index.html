@@ -67,6 +67,22 @@
       No iPhone: Safari → <b>Partilhar → Adicionar ao ecrã principal</b> e fica como uma app.</p>
     </div>
     <div class="card">
+      <button class="sec" id="ajudaBtn" style="margin-top:0">❓ Como iniciar sessão</button>
+      <div id="ajuda" hidden>
+        <p><b>👔 Patrão (primeira vez):</b> em «Sou patrão — criar empresa» escreve o nome da empresa
+        (cada nome só pode existir uma vez), o teu nome e um PIN de 4 dígitos. Carrega em
+        «Criar empresa ONLINE» e <b>guarda o código</b> que aparece (ex.: MANU-K7X2P9) — é esse código
+        que dás à equipa. Entra tu primeiro, antes de partilhar o código.</p>
+        <p><b>👷 Funcionário:</b> em «Sou funcionário — entrar com código» escreve o código que o patrão
+        te deu, o teu nome e o teu PIN de 4 dígitos. Na primeira vez o PIN que escreveres fica a ser o teu;
+        depois tens de usar sempre o mesmo.</p>
+        <p><b>📱 iPhone:</b> abre o link no Safari → Partilhar → <b>Adicionar ao ecrã principal</b>.
+        Fica como uma app; depois é só abrir e entrar com código + nome + PIN.</p>
+        <p><b>🔐 Esqueceste o PIN?</b> Pede ao patrão: na aba <b>Equipa</b> ele carrega em
+        «Repor PIN» ao lado do teu nome e define um PIN novo para ti.</p>
+      </div>
+    </div>
+    <div class="card">
       <div class="big">🏢 Sou patrão — criar empresa</div>
       <label for="novaEmpresa">Nome da empresa</label>
       <input id="novaEmpresa" placeholder="Ex.: Manuland" autocomplete="off">
@@ -598,14 +614,21 @@ function abrirApp() {
   }, 8000);
 }
 
+const MSG_NOME_REPETIDO = "Já existe uma empresa com esse nome. Escolhe outro ou entra com o código.";
+const normalizarNome = n => String(n || "").trim().replace(/\s+/g, " ").toLowerCase();
+
 async function criarEmpresa() {
-  const ne = $("novaEmpresa").value.trim(), np = $("nomePatrao").value.trim();
+  const ne = $("novaEmpresa").value.trim().replace(/\s+/g, " "), np = $("nomePatrao").value.trim();
   const pin = $("pinPatrao").value.trim();
   if (!ne || !np) { $("criarEstado").innerHTML = '<span class="erro">Preenche os dois nomes.</span>'; return; }
   if (!pinValido(pin)) { $("criarEstado").innerHTML = '<span class="erro">O PIN do patrão tem de ter 4 dígitos.</span>'; return; }
   $("criar").disabled = true;
   $("criarEstado").textContent = "A criar…";
   try {
+    // nome único: verificar antes (maiúsculas/espaços a mais não contam)
+    const existentes = await api("GET", "companies?select=name");
+    if ((existentes || []).some(c => normalizarNome(c.name) === normalizarNome(ne)))
+      throw new Error(MSG_NOME_REPETIDO);
     const code = gerarCodigo(ne);
     const comp = { id: novoId(), name: ne, code: code };
     await api("POST", "companies", comp, "return=minimal");
@@ -624,7 +647,9 @@ async function criarEmpresa() {
           "\n\nOs funcionários entram com este código + nome + PIN deles. O teu PIN de patrão é só teu — não o partilhes." +
           (pinOk ? "" : "\n\n⚠️ Falta a migração do PIN no Supabase (changelog-trabalho-migracao-pin.sql): até lá o PIN ainda não fica guardado no servidor."));
   } catch (e) {
-    $("criarEstado").innerHTML = '<span class="erro">❌ ' + esc(e.message) + "</span>";
+    const repetido = /23505|duplicate key|unique|companies_name/i.test(String(e.message));
+    $("criarEstado").innerHTML = '<span class="erro">❌ ' +
+      esc(repetido ? MSG_NOME_REPETIDO : e.message) + "</span>";
   } finally { $("criar").disabled = false; }
 }
 
@@ -844,6 +869,7 @@ document.querySelectorAll("nav button").forEach(b =>
     window.scrollTo(0, 0);
   }));
 
+$("ajudaBtn").addEventListener("click", () => { $("ajuda").hidden = !$("ajuda").hidden; });
 $("criar").addEventListener("click", criarEmpresa);
 $("entrar").addEventListener("click", entrarCodigo);
 $("publicar").addEventListener("click", publicar);
