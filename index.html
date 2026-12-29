@@ -86,6 +86,19 @@
         Fica como uma app; depois é só abrir e entrar com nome da empresa + nome + PIN.</p>
         <p><b>🔐 Esqueceste o PIN?</b> Pede a um patrão: na aba <b>Equipa</b> ele carrega em
         «Repor PIN» ao lado do teu nome e define um PIN novo para ti.</p>
+        <p><b>✏️ Nome mal escrito?</b> Na aba <b>Equipa</b> carrega em «Corrigir nome» ao lado do
+        teu nome (o patrão pode corrigir o nome de qualquer membro). O histórico de ponto e do
+        changelog fica ligado a ti — não perdes nada. Dentro da mesma empresa não pode haver
+        duas pessoas com o mesmo nome: se já existir, junta o apelido.</p>
+        <p><b>🚪 Mudar de empresa (transferência):</b> na aba <b>Equipa</b> carrega em
+        «Sair desta empresa» e confirma. Isto apaga só a sessão neste aparelho — o teu registo e
+        o histórico ficam na empresa antiga. Depois, neste ecrã, entras na empresa nova com
+        <b>nome da empresa nova + o teu nome + o teu PIN</b> (nome novo nessa empresa entra como
+        funcionário; o patrão de lá pode mudar a tua função na Equipa). Para voltares à empresa
+        antiga, entra outra vez com o nome dela + o teu nome + o mesmo PIN.</p>
+        <p><b>🏗️ Obra habitual:</b> o patrão ou o secretário podem definir, na Equipa, a obra
+        habitual de cada pessoa. Quem marca o ponto abre já nessa obra e, ao marcar o ponto de
+        cada membro, a app sugere a obra habitual dele.</p>
       </div>
     </div>
     <div class="card">
@@ -141,6 +154,13 @@
       (tabela external_people e coluna external_person_id na tabela attendance).
       Até lá, os externos não aparecem no ponto — o resto funciona na mesma.</p>
     </div>
+    <div class="card" id="avisoMigracaoV44" hidden>
+      <b>⚠️ Remover membros e obra habitual (v4.4)</b>
+      <p class="muted" style="margin:6px 0 0">Precisam da migração v4.4 no Supabase
+      (colunas <b>active</b> e <b>home_worksite_id</b> na tabela members).
+      Até lá, remover membros e definir a obra habitual não ficam guardados no servidor —
+      corrigir o nome, sair desta empresa e o resto funcionam na mesma.</p>
+    </div>
     <div class="card" id="obraCard" hidden>
       <label for="obraSel" style="margin-top:0">🏗️ Obra</label>
       <select id="obraSel"></select>
@@ -156,7 +176,9 @@
         </div>
         <p class="muted" id="atualizado"></p>
         <button class="sec" id="sincronizar">🔄 Sincronizar agora</button>
+        <button class="sec" id="corrigirMeuNome">✏️ Corrigir o meu nome</button>
       </div>
+      <div id="resumoObras"></div>
       <div id="materialPendentes"></div>
       <div class="card">
         <div class="big">📊 Últimos 7 dias — entradas por funcionário</div>
@@ -233,6 +255,10 @@
         qualquer patrão promove qualquer membro a patrão e despromove um patrão para outra função,
         incluindo a si próprio. O último patrão não pode sair dessa função — a empresa tem de ter
         pelo menos um patrão.</p>
+        <p class="muted">✏️ Cada pessoa corrige o próprio nome («Corrigir nome»); o patrão corrige
+        o de qualquer membro. 🚪 O patrão pode remover um membro: deixa de aparecer aqui e no
+        ponto novo, mas o histórico fica guardado. 🏗️ Patrão/secretário definem a obra habitual
+        de cada um.</p>
         <div id="equipa"></div>
       </div>
       <div class="card">
@@ -263,8 +289,11 @@
         <p id="adicionarEstado" class="muted"></p>
       </div>
       <div class="card">
-        <button class="sec" id="sair">🚪 Sair desta empresa neste aparelho</button>
-        <p class="muted">☁️ Online via Supabase · atualiza sozinho a cada 8 segundos.</p>
+        <button class="sec" id="sair">🚪 Sair desta empresa</button>
+        <p class="muted">Sair apaga só a sessão neste aparelho: o teu registo e o histórico ficam
+        nesta empresa. Depois podes entrar ou criar outra empresa com nome da empresa + o teu
+        nome + PIN (é assim que se faz a transferência para outra empresa).</p>
+        <p class="muted">☁️ Online via Supabase · atualiza sozinho a cada 8 segundos. · Web v4.4</p>
         <p class="muted">🔔 Notificações: os patrões recebem aviso de pedidos de material novos quando
         esta página está aberta e sincroniza (e vê o contador na Agenda). Sem servidor de push,
         com a página fechada não há notificação — é o limite honesto do protótipo.</p>
@@ -336,6 +365,9 @@ const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 
 let empresa = null, eu = null, members = [], entries = [], attendance = [], worksites = [], obrasOk = true, filtroObra = "";
 let externals = [], externosOk = true;
+/* v4.4: members.active + members.home_worksite_id vêm de migração separada.
+   Detetados no sincronizar (select=*); sem as colunas, degrada sem crashar. */
+let membrosActiveOk = true, obraHabitualOk = true, pontoPreSelecionado = false;
 let categoria = "Feito", filtro = "Hoje", timer = null, assinatura = "", pinOk = true, funcoesOk = true;
 const materialConhecido = new Set(); let materialSemeado = false;
 
@@ -415,6 +447,14 @@ function gerarCodigo(nomeEmpresa) {
   return base + "-" + [...rnd].map(n => alfabeto[n % alfabeto.length]).join("");
 }
 const possoPonto = () => eu && (eu.role === "patrao" || eu.role === "secretario");
+/* v4.4: membro removido = active=false (soft): some da Equipa e do ponto
+   novo, mas o histórico (ponto/changelog) nunca é apagado. */
+const membroAtivo = m => m.active !== false;
+const totalPatroesAtivos = () => members.filter(m => m.role === "patrao" && membroAtivo(m)).length;
+const erroColunaV44 = e => /active|home_worksite_id|PGRST204|42703|column/i.test(String(e && e.message));
+const MSG_MIGRACAO_V44 = "⚠️ Falta a migração v4.4 no Supabase (colunas active e home_worksite_id na tabela members). Não mudei nada no servidor — corre a migração e tenta outra vez.";
+const msgNomeMembroRepetido = nome => "⚠️ Já existe uma pessoa com esse nome nesta empresa: «" + nome +
+  "».\n\nDentro da mesma empresa não pode haver duas pessoas com o mesmo nome (maiúsculas e espaços a mais não contam). Escolhe um nome diferente — por exemplo, junta o apelido.";
 
 function guardarSessao() {
   localStorage.setItem("changelog_web_sessao", JSON.stringify({
@@ -438,11 +478,15 @@ async function sincronizar(forcar) {
     api("GET", "changelog_entries?company_id=eq." + empresa.id + "&select=*&order=entry_date.desc,entry_time.desc&limit=500"),
     api("GET", "attendance?company_id=eq." + empresa.id + "&select=*")
   ]);
-  const sig = JSON.stringify([ws, ms, es, as, ext, externosOk]).length + "|" + JSON.stringify(es).length + "|" + JSON.stringify(as).length + "|" + JSON.stringify(ext || []).length;
+  const sig = JSON.stringify([ws, ms, ext, externosOk, obrasOk]) + "|" + JSON.stringify(es).length + "|" + JSON.stringify(as).length;
   if (ws) worksites = ws;
   externals = ext || [];
   if (filtroObra && !worksites.some(w => w.id === filtroObra)) filtroObra = "";
-  if (ms.length) pinOk = "pin_hash" in ms[0];
+  if (ms.length) {
+    pinOk = "pin_hash" in ms[0];
+    membrosActiveOk = "active" in ms[0];
+    obraHabitualOk = "home_worksite_id" in ms[0];
+  }
   for (const m of ms) {
     if (m.is_responsible && m.role !== "patrao" && m.role !== "secretario") m.role = "secretario";
     m.is_responsible = m.role === "secretario";
@@ -452,6 +496,12 @@ async function sincronizar(forcar) {
   const novoEu = members.find(m => eu && m.id === eu.id) ||
                  members.find(m => eu && m.name.toLowerCase() === eu.name.toLowerCase());
   if (novoEu) eu = novoEu;
+  if (eu && eu.active === false) {
+    // um patrão removeu-me da equipa: fechar a sessão neste aparelho
+    sairDestaEmpresaLocal("🚪 Foste removido da equipa desta empresa por um patrão. O teu histórico fica guardado. Podes entrar noutra empresa com nome da empresa + o teu nome + PIN.");
+    return;
+  }
+  if (eu) guardarSessao(); // nome corrigido fica também na sessão guardada
   if (forcar || sig !== assinatura) { assinatura = sig; desenhar(); }
   $("atualizado").textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-PT") + " · ☁️ Supabase";
 }
@@ -493,7 +543,7 @@ function desenhar() {
     if (chave && a.day === hoje && (!filtroObra || a.worksite_id === filtroObra) &&
         !(chave in pontoHoje)) pontoHoje[chave] = a.status;
   }
-  const equipa = members.filter(m => m.role !== "patrao");
+  const equipa = members.filter(m => m.role !== "patrao" && membroAtivo(m));
   /* Externos ativos: com obra só nessa obra (em «Todas» aparecem, só para ver);
      sem obra aparecem sempre. */
   const externosVisiveis = externals.filter(x => x.active !== false &&
@@ -518,6 +568,7 @@ function desenhar() {
   $("ativarNotif").hidden = !(souPatrao() && "Notification" in window && Notification.permission === "default");
   $("avisoMigracaoPin").hidden = pinOk;
   $("avisoMigracaoExternos").hidden = externosOk;
+  $("avisoMigracaoV44").hidden = membrosActiveOk && obraHabitualOk;
   $("obraCard").hidden = !worksites.length;
   const sel = $("obraSel");
   const opcoes = '<option value="">Todas as obras</option>' +
@@ -525,6 +576,31 @@ function desenhar() {
   if (sel.innerHTML !== opcoes) sel.innerHTML = opcoes;
   sel.value = filtroObra;
   desenharCategorias();
+
+  /* Resumo por obra no Início: presentes hoje (presente + atraso, com
+     externos) em cada obra, independentemente do filtro de obra. */
+  const contaObra = obraId => {
+    const vistos = new Set(); let pres = 0, atr = 0;
+    for (const a of attendance) {
+      if (a.day !== hoje || (a.worksite_id || null) !== obraId) continue;
+      if (a.status !== "presente" && a.status !== "atraso") continue;
+      const chave = a.external_person_id ? "ext:" + a.external_person_id : a.member_id;
+      if (!chave || vistos.has(chave)) continue;
+      vistos.add(chave);
+      if (a.status === "presente") pres++; else atr++;
+    }
+    return { pres: pres, atr: atr, total: pres + atr };
+  };
+  const linhaObra = (nome, c) => '<div class="row" style="padding:9px 0;border-bottom:1px solid var(--line)">' +
+    "<div><b>🏗️ " + esc(nome) + '</b><div class="muted">✅ ' + c.pres + " presente(s) · 🟠 " +
+    c.atr + ' atraso(s)</div></div><div class="big">' + c.total + "</div></div>";
+  const semObraHoje = contaObra(null);
+  $("resumoObras").innerHTML = worksites.length
+    ? '<div class="card"><div class="big">🏗️ Presentes hoje por obra</div>' +
+      worksites.map(w => linhaObra(w.name, contaObra(w.id))).join("") +
+      (semObraHoje.total ? linhaObra("Sem obra", semObraHoje) : "") +
+      '<p class="muted">Conta presente + atraso de hoje, incluindo externos.</p></div>'
+    : "";
 
   const pendentes = souPatrao()
     ? visiveis.filter(e => e.category === "Material" && e.status !== "tratado") : [];
@@ -568,7 +644,8 @@ function desenhar() {
   $("semana").innerHTML = members.map(m => {
     const minhas = visiveis.filter(e => e.member_id === m.id && e.entry_date >= limite);
     const detalhes = minhas.filter(e => e.category === "Detalhe").length;
-    return "<p>• <b>" + esc(m.name) + "</b> (" + esc(papelTexto(m.role)) + "): " + minhas.length +
+    return "<p>• <b>" + esc(m.name) + "</b> (" + esc(papelTexto(m.role)) +
+      (membroAtivo(m) ? "" : " · removido") + "): " + minhas.length +
       " entradas" + (detalhes ? ", " + detalhes + " de detalhe 🔍" : "") + "</p>";
   }).join("") || '<p class="muted">Sem funcionários ainda.</p>';
 
@@ -585,20 +662,31 @@ function desenhar() {
     b.addEventListener("click", () => tratarMaterial(b.getAttribute("data-tratar"))));
 
   const todasObras = !filtroObra && worksites.length > 0;
-  $("pontoInfo").textContent = todasObras
+  $("pontoInfo").textContent = (todasObras
     ? "🏗️ Estás a ver todas as obras. Escolhe uma obra no seletor acima para marcar o ponto dela."
     : possoPonto()
     ? "És " + (souPatrao() ? "o patrão" : "o secretário") + " — podes marcar presenças, atrasos e faltas."
-    : "Só o secretário ou o patrão marcam presenças/faltas. Tu vês em direto.";
+    : "Só o secretário ou o patrão marcam presenças/faltas. Tu vês em direto.") +
+    (possoPonto() && eu.home_worksite_id && nomeObra(eu.home_worksite_id)
+      ? " 🏗️ A tua obra habitual é «" + nomeObra(eu.home_worksite_id) + "»" +
+        (filtroObra === eu.home_worksite_id ? " (pré-selecionada)." : ".")
+      : "");
   const botoesPonto = (atributo, id, estado) => possoPonto() && !todasObras
     ? '<div class="pontoBtns">' + ["presente", "atraso", "falta"].map(s =>
         '<button class="mini ' + (estado === s ? "on" : "ghost") + '" ' + atributo + '="' + esc(id) + "|" + s + '">' +
         esc(estadoTexto(s)) + "</button>").join("") + "</div>"
     : esc(estadoTexto(estado));
-  const linhasEquipa = equipa.map(m =>
-    "<tr><td><b>" + esc(m.name) + "</b>" + (m.role === "secretario" ? " 🗂️" : "") +
-    '<div class="muted">' + esc(papelTexto(m.role)) + "</div></td><td>" +
-    botoesPonto("data-ponto", m.id, pontoHoje[m.id]) + "</td></tr>");
+  const linhasEquipa = equipa.map(m => {
+    const habitual = m.home_worksite_id ? nomeObra(m.home_worksite_id) : "";
+    const sugestao = !habitual ? ""
+      : filtroObra !== m.home_worksite_id && possoPonto()
+      ? '<div><button class="mini ghost" data-usar-obra="' + esc(m.home_worksite_id) +
+        '">🏗️ Obra habitual: ' + esc(habitual) + " — marcar nessa obra</button></div>"
+      : '<div class="muted">🏗️ Obra habitual: ' + esc(habitual) + "</div>";
+    return "<tr><td><b>" + esc(m.name) + "</b>" + (m.role === "secretario" ? " 🗂️" : "") +
+      '<div class="muted">' + esc(papelTexto(m.role)) + "</div>" + sugestao + "</td><td>" +
+      botoesPonto("data-ponto", m.id, pontoHoje[m.id]) + "</td></tr>";
+  });
   const linhasExternos = externosVisiveis.map(x =>
     "<tr><td><b>🏢 " + esc(x.name) + "</b>" +
     '<div class="muted">🏢 Externa' + (x.trade ? " · " + esc(x.trade) : "") +
@@ -611,6 +699,12 @@ function desenhar() {
       const [id, s] = b.getAttribute("data-ponto").split("|");
       marcarPonto(id, s);
     }));
+  document.querySelectorAll("[data-usar-obra]").forEach(b =>
+    b.addEventListener("click", () => {
+      filtroObra = b.getAttribute("data-usar-obra");
+      pontoPreSelecionado = true; // escolha manual manda a partir daqui
+      desenhar();
+    }));
   document.querySelectorAll("[data-ponto-ext]").forEach(b =>
     b.addEventListener("click", () => {
       const [id, s] = b.getAttribute("data-ponto-ext").split("|");
@@ -621,15 +715,19 @@ function desenhar() {
   /* Vários patrões iguais (sem patrão principal): qualquer patrão muda a
      função de qualquer membro, incluindo outros patrões e si próprio.
      Único limite: o último patrão nunca é despromovido. */
-  const totalPatroes = members.filter(m => m.role === "patrao").length;
-  $("equipa").innerHTML = members.map(m =>
+  const totalPatroes = totalPatroesAtivos();
+  const removidos = members.filter(m => !membroAtivo(m)).length;
+  const podeObraHabitual = souPatrao() || (eu && eu.role === "secretario");
+  $("equipa").innerHTML = members.filter(membroAtivo).map(m =>
     '<div class="row" style="padding:9px 0;border-bottom:1px solid var(--line)"><div><b>' + esc(m.name) + "</b>" +
-    "" +
     '<div class="muted">' + esc(papelTexto(m.role)) + " — " + esc(funcaoDescricao(m.role)) +
     (eu && m.id === eu.id ? " · és tu" : "") + "</div>" +
     (m.role === "patrao" && totalPatroes <= 1
-      ? '<div class="muted">👔 Último patrão — a empresa tem de ter pelo menos um patrão, por isso não pode ser despromovido. Promove outra pessoa a patrão primeiro.</div>' : "") +
-    '<div class="muted">' + (m.pin_hash ? "🔐 PIN definido" : "🔐 Sem PIN ainda — define na primeira entrada (patrão: entra tu primeiro!)") + "</div></div>" +
+      ? '<div class="muted">👔 Último patrão — a empresa tem de ter pelo menos um patrão, por isso não pode ser despromovido nem removido. Promove outra pessoa a patrão primeiro.</div>' : "") +
+    '<div class="muted">' + (m.pin_hash ? "🔐 PIN definido" : "🔐 Sem PIN ainda — define na primeira entrada (patrão: entra tu primeiro!)") + "</div>" +
+    (!podeObraHabitual && m.home_worksite_id && nomeObra(m.home_worksite_id)
+      ? '<div class="muted">🏗️ Obra habitual: ' + esc(nomeObra(m.home_worksite_id)) + "</div>" : "") +
+    "</div>" +
     '<div style="display:flex;flex-direction:column;gap:6px">' +
     (souPatrao()
       ? '<select data-funcao="' + esc(m.id) + '" aria-label="Função de ' + esc(m.name) + '"' +
@@ -638,13 +736,34 @@ function desenhar() {
         ["funcionario", "encarregado", "secretario", "patrao"].map(r =>
           '<option value="' + r + '"' + (m.role === r ? " selected" : "") + ">" +
           esc(papelTexto(r)) + "</option>").join("") + "</select>" : "") +
+    (podeObraHabitual && worksites.length
+      ? '<label class="muted" style="margin:0">🏗️ Obra habitual</label>' +
+        '<select data-obra-habitual="' + esc(m.id) + '" aria-label="Obra habitual de ' + esc(m.name) + '">' +
+        '<option value="">Sem obra habitual</option>' +
+        worksites.map(w => '<option value="' + esc(w.id) + '"' +
+          (m.home_worksite_id === w.id ? " selected" : "") + ">🏗️ " + esc(w.name) + "</option>").join("") +
+        "</select>"
+      : podeObraHabitual ? '<div class="muted">🏗️ Obra habitual: cria obras primeiro.</div>' : "") +
+    ((eu && m.id === eu.id) || souPatrao()
+      ? '<button class="mini ghost" data-corrigir-nome="' + esc(m.id) + '">✏️ Corrigir nome</button>' : "") +
     (eu && m.id === eu.id
       ? '<button class="mini ghost" data-pin="' + esc(m.id) + '">🔐 Mudar o meu PIN</button>'
       : souPatrao() ? '<button class="mini ghost" data-pin="' + esc(m.id) + '">🔐 Repor PIN</button>' : "") +
+    (souPatrao() && !(eu && m.id === eu.id) && !(m.role === "patrao" && totalPatroes <= 1)
+      ? '<button class="mini ghost" data-remover-membro="' + esc(m.id) + '">🚪 Remover da equipa</button>' : "") +
     "</div></div>"
-  ).join("");
+  ).join("") + (removidos
+    ? '<p class="muted">🚪 ' + removidos + " membro(s) removido(s): não aparecem aqui nem no ponto novo, " +
+      "mas o histórico fica guardado. Para reativar alguém, o patrão usa «Adicionar membro» com o mesmo nome.</p>"
+    : "");
   document.querySelectorAll("[data-funcao]").forEach(sel =>
     sel.addEventListener("change", () => definirFuncao(sel.getAttribute("data-funcao"), sel.value)));
+  document.querySelectorAll("[data-obra-habitual]").forEach(sel =>
+    sel.addEventListener("change", () => definirObraHabitual(sel.getAttribute("data-obra-habitual"), sel.value)));
+  document.querySelectorAll("[data-corrigir-nome]").forEach(b =>
+    b.addEventListener("click", () => corrigirNome(b.getAttribute("data-corrigir-nome"))));
+  document.querySelectorAll("[data-remover-membro]").forEach(b =>
+    b.addEventListener("click", () => removerMembro(b.getAttribute("data-remover-membro"))));
   document.querySelectorAll("[data-pin]").forEach(b =>
     b.addEventListener("click", () => definirPin(b.getAttribute("data-pin"))));
   $("adicionarCard").hidden = !souPatrao();
@@ -746,6 +865,7 @@ function detetarMaterialNovo(es) {
   }
 }
 function abrirApp() {
+  pontoPreSelecionado = false;
   $("entrada").hidden = true;
   $("app").hidden = false;
   $("barra").hidden = false;
@@ -761,7 +881,7 @@ const MSG_NOME_REPETIDO = "Já existe uma empresa com esse nome. Escolhe outro, 
 const normalizarNome = n => String(n || "").trim().replace(/\s+/g, " ").toLowerCase();
 
 async function criarEmpresa() {
-  const ne = $("novaEmpresa").value.trim().replace(/\s+/g, " "), np = $("nomePatrao").value.trim();
+  const ne = $("novaEmpresa").value.trim().replace(/\s+/g, " "), np = $("nomePatrao").value.trim().replace(/\s+/g, " ");
   const pin = $("pinPatrao").value.trim();
   if (!ne || !np) { $("criarEstado").innerHTML = '<span class="erro">Preenche os dois nomes.</span>'; return; }
   if (!pinValido(pin)) { $("criarEstado").innerHTML = '<span class="erro">O PIN do patrão tem de ter 4 dígitos.</span>'; return; }
@@ -811,8 +931,17 @@ async function entrarEmpresa() {
     empresa = (cs || []).find(c => normalizarNome(c.name) === normalizarNome(nomeEmpresa)) || null;
     if (!empresa) throw new Error("Empresa não encontrada. Confere o nome da empresa — ou, se ainda não existe, o patrão tem de a criar primeiro.");
     const ms = await api("GET", "members?company_id=eq." + empresa.id + "&select=*&order=created_at.asc");
-    if (ms.length) pinOk = "pin_hash" in ms[0];
+    if (ms.length) {
+    pinOk = "pin_hash" in ms[0];
+    membrosActiveOk = "active" in ms[0];
+    obraHabitualOk = "home_worksite_id" in ms[0];
+  }
     eu = ms.find(m => normalizarNome(m.name) === normalizarNome(nome)) || null;
+    if (eu && eu.active === false) {
+      if (pinOk && eu.pin_hash && eu.pin_hash !== hashPin(empresa.id, pin))
+        throw new Error("PIN errado. Não entras como " + eu.name + ".");
+      throw new Error("«" + eu.name + "» foi removido da equipa desta empresa por um patrão, por isso já não entra aqui. O histórico fica guardado. Se voltaste a trabalhar cá, pede a um patrão para te reativar na Equipa — ou entra noutra empresa com nome da empresa + o teu nome + PIN.");
+    }
     if (eu && pinOk && eu.pin_hash && eu.pin_hash !== hashPin(empresa.id, pin))
       throw new Error("PIN errado. Não entras como " + eu.name + ".");
     if (eu && pinOk && !eu.pin_hash) {
@@ -836,7 +965,9 @@ async function entrarEmpresa() {
     if (!pinOk) alert("⚠️ Falta a migração do PIN no Supabase: o PIN ainda não é confirmado no servidor.");
     abrirApp();
   } catch (e) {
-    $("entrarEstado").innerHTML = '<span class="erro">❌ ' + esc(e.message) + "</span>";
+    const repetido = /23505|duplicate key|unique/i.test(String(e.message));
+    $("entrarEstado").innerHTML = '<span class="erro">❌ ' +
+      esc(repetido ? "Já existe uma pessoa com esse nome nesta empresa. Se és tu, confere o PIN; se não és, junta o apelido ao nome." : e.message) + "</span>";
   } finally { $("entrar").disabled = false; }
 }
 
@@ -924,7 +1055,7 @@ async function definirFuncao(memberId, role) {
   if (!souPatrao()) { alert("Só um patrão pode mudar funções."); desenhar(); return; }
   /* Nunca deixar a empresa sem patrão (validado aqui antes do PATCH,
      mesmo que o select do último patrão já venha desativado). */
-  const totalPatroes = members.filter(m => m.role === "patrao").length;
+  const totalPatroes = totalPatroesAtivos();
   if (alvo.role === "patrao" && role !== "patrao" && totalPatroes <= 1) {
     alert("⚠️ A empresa tem de ter pelo menos um patrão.\n\n" + alvo.name +
       " é o último patrão e não pode ser despromovido. Promove outra pessoa a patrão primeiro.");
@@ -942,8 +1073,8 @@ async function definirFuncao(memberId, role) {
     /* Reconfirmar no servidor mesmo antes do PATCH: outro patrão pode ter
        sido despromovido entretanto e este passar a ser o último. */
     try {
-      const atuais = await api("GET", "members?company_id=eq." + empresa.id + "&select=id,role");
-      const patroesAgora = (atuais || []).filter(m => m.role === "patrao").length;
+      const atuais = await api("GET", "members?company_id=eq." + empresa.id + "&select=*");
+      const patroesAgora = (atuais || []).filter(m => m.role === "patrao" && m.active !== false).length;
       if (patroesAgora <= 1) {
         alert("⚠️ A empresa tem de ter pelo menos um patrão.\n\n" + alvo.name +
           " é o último patrão e não pode ser despromovido. Promove outra pessoa a patrão primeiro.");
@@ -983,13 +1114,156 @@ async function definirPin(memberId) {
   } catch (e) { alert("❌ " + e.message); }
 }
 
+/* v4.4 — corrigir nome: próprio ou patrão. Mesmo member_id: o histórico
+   de ponto/changelog fica ligado à pessoa (entradas antigas podem mostrar
+   o nome antigo, porque guardam author_name). Sem duplicados na empresa. */
+async function corrigirNome(memberId) {
+  const m = members.find(x => x.id === memberId);
+  if (!m) return;
+  if (!(eu && m.id === eu.id) && !souPatrao()) {
+    alert("Só podes corrigir o teu próprio nome. Para corrigir o de outra pessoa, pede a um patrão.");
+    return;
+  }
+  const bruto = prompt("✏️ Corrigir nome de " + m.name +
+    "\n\nEscreve o nome certo. O histórico (ponto e changelog) fica ligado à mesma pessoa — não se perde nada.", m.name);
+  if (bruto === null) return;
+  const novo = bruto.trim().replace(/\s+/g, " ");
+  if (!novo) { alert("O nome não pode ficar vazio."); return; }
+  if (novo === m.name) return;
+  const conflito = members.find(x => x.id !== m.id && normalizarNome(x.name) === normalizarNome(novo));
+  if (conflito) { alert(msgNomeMembroRepetido(conflito.name)); return; }
+  try {
+    await api("PATCH", "members?id=eq." + encodeURIComponent(memberId),
+      { name: novo }, "return=minimal");
+    if (eu && m.id === eu.id) { eu.name = novo; guardarSessao(); }
+    alert("✅ Nome corrigido: «" + m.name + "» → «" + novo + "»." +
+      (eu && m.id === eu.id ? "\n\nA partir de agora entras com o nome novo + o mesmo PIN." : ""));
+    await sincronizar(true);
+    if (eu && eu.id === memberId) guardarSessao();
+  } catch (e) {
+    if (/23505|duplicate key|unique/i.test(String(e.message))) alert(msgNomeMembroRepetido(novo));
+    else alert("❌ " + e.message);
+    await sincronizar(true).catch(() => {});
+  }
+}
+
+/* v4.4 — patrão remove membro (soft: active=false). Nunca a si próprio
+   por esta via (para isso usa «Sair desta empresa») nem o último patrão. */
+async function removerMembro(memberId) {
+  const m = members.find(x => x.id === memberId);
+  if (!m) return;
+  if (!souPatrao()) { alert("Só um patrão pode remover membros."); return; }
+  if (eu && m.id === eu.id) {
+    alert("Não te removes a ti próprio por aqui. Para saíres tu, usa «Sair desta empresa» no fundo da Equipa.");
+    return;
+  }
+  if (m.role === "patrao" && totalPatroesAtivos() <= 1) {
+    alert("⚠️ " + m.name + " é o último patrão e não pode ser removido. Promove outra pessoa a patrão primeiro.");
+    return;
+  }
+  if (!confirm("🚪 Remover " + m.name + " da equipa?\n\n" +
+      "Deixa de aparecer na Equipa e no ponto novo, e já não entra nesta empresa. " +
+      "O histórico de presenças e do changelog fica guardado (nada é apagado).\n\n" +
+      "Se um dia voltar, um patrão pode reativá-lo em «Adicionar membro» com o mesmo nome.")) return;
+  if (m.role === "patrao") {
+    // reconfirmar no servidor: outro patrão pode ter saído entretanto
+    try {
+      const atuais = await api("GET", "members?company_id=eq." + empresa.id + "&select=*");
+      if ((atuais || []).filter(x => x.role === "patrao" && x.active !== false).length <= 1) {
+        alert("⚠️ " + m.name + " passou a ser o último patrão e não pode ser removido.");
+        await sincronizar(true).catch(() => {});
+        return;
+      }
+    } catch (e) {
+      alert("❌ Não consegui confirmar quantos patrões há (" + e.message + "). Não removi ninguém.");
+      return;
+    }
+  }
+  try {
+    await api("PATCH", "members?id=eq." + encodeURIComponent(memberId),
+      { active: false }, "return=minimal");
+    membrosActiveOk = true;
+    alert("✅ " + m.name + " removido da equipa. O histórico fica guardado.");
+    await sincronizar(true);
+  } catch (e) {
+    if (erroColunaV44(e)) { membrosActiveOk = false; desenhar(); alert(MSG_MIGRACAO_V44); }
+    else alert("❌ " + e.message);
+  }
+}
+
+/* v4.4 — obra habitual (patrão/secretário definem na Equipa) */
+async function definirObraHabitual(memberId, worksiteId) {
+  const m = members.find(x => x.id === memberId);
+  if (!m) return;
+  if (!souPatrao() && !(eu && eu.role === "secretario")) {
+    alert("Só o patrão ou o secretário definem a obra habitual."); desenhar(); return;
+  }
+  try {
+    await api("PATCH", "members?id=eq." + encodeURIComponent(memberId),
+      { home_worksite_id: worksiteId || null }, "return=minimal");
+    obraHabitualOk = true;
+    if (eu && memberId === eu.id) pontoPreSelecionado = false; // próxima abertura do Ponto pré-seleciona a nova
+    await sincronizar(true);
+  } catch (e) {
+    if (erroColunaV44(e)) { obraHabitualOk = false; alert(MSG_MIGRACAO_V44); }
+    else alert("❌ " + e.message);
+    desenhar(); // repõe o select no valor guardado
+  }
+}
+
+/* v4.4 — sair desta empresa: apaga só a sessão local (localStorage) e
+   volta ao ecrã inicial, para entrar/criar noutra empresa. O membro e o
+   histórico ficam na empresa antiga. */
+function sairDestaEmpresaLocal(mensagem) {
+  limparSessao();
+  clearInterval(timer);
+  empresa = eu = null; assinatura = ""; filtroObra = "";
+  members = []; entries = []; attendance = []; worksites = []; externals = [];
+  externosOk = true; pinOk = true; funcoesOk = true;
+  membrosActiveOk = true; obraHabitualOk = true; pontoPreSelecionado = false;
+  materialConhecido.clear(); materialSemeado = false;
+  $("pinFunc").value = ""; $("pinPatrao").value = "";
+  $("app").hidden = true; $("barra").hidden = true; $("entrada").hidden = false;
+  document.querySelectorAll("nav button").forEach(x =>
+    x.classList.toggle("on", x.getAttribute("data-aba") === "inicio"));
+  for (const a of ["inicio", "changelog", "agenda", "ponto", "equipa"])
+    $("aba-" + a).hidden = a !== "inicio";
+  $("subtitulo").textContent = "Construímos espaços. Criamos confiança.";
+  if (mensagem) $("entrarEstado").innerHTML = '<span class="ok">' + esc(mensagem) + "</span>";
+  window.scrollTo(0, 0);
+}
+
 async function adicionarFuncionario() {
-  const nome = $("novoNome").value.trim();
+  const nome = $("novoNome").value.trim().replace(/\s+/g, " ");
   const pin = $("novoPin").value.trim();
   if (!nome) { $("adicionarEstado").innerHTML = '<span class="erro">Escreve o nome.</span>'; return; }
   if (!pinValido(pin)) { $("adicionarEstado").innerHTML = '<span class="erro">Define um PIN inicial de 4 dígitos para ele.</span>'; return; }
+  const existente = members.find(m => normalizarNome(m.name) === normalizarNome(nome));
+  if (existente && membroAtivo(existente)) {
+    $("adicionarEstado").innerHTML = '<span class="erro">⚠️ Já existe uma pessoa com esse nome nesta empresa: «' +
+      esc(existente.name) + "». Escolhe um nome diferente — por exemplo, junta o apelido.</span>";
+    return;
+  }
   $("adicionar").disabled = true;
   try {
+    if (existente) {
+      // membro removido com o mesmo nome: reativar (histórico volta a ligar-se)
+      if (!confirm("«" + existente.name + "» já esteve nesta empresa e foi removido.\n\n" +
+          "Reativar essa pessoa com a função e o PIN que escolheste? O histórico antigo volta a ficar ligado a ela.")) return;
+      const corpo = { active: true, role: $("novoPapel").value,
+                      is_responsible: $("novoPapel").value === "secretario" };
+      if (pinOk) corpo.pin_hash = hashPin(empresa.id, pin);
+      try { await api("PATCH", "members?id=eq." + encodeURIComponent(existente.id), corpo, "return=minimal"); }
+      catch (e) {
+        if (erroColunaV44(e)) { membrosActiveOk = false; desenhar(); throw new Error(MSG_MIGRACAO_V44); }
+        throw e;
+      }
+      $("novoNome").value = ""; $("novoPin").value = "";
+      $("adicionarEstado").innerHTML = '<span class="ok">✅ «' + esc(existente.name) +
+        "» reativado. Entra com o nome da empresa, este nome e o PIN que definiste.</span>";
+      await sincronizar(true);
+      return;
+    }
     const novo = {
       id: novoId(), company_id: empresa.id, name: nome,
       role: $("novoPapel").value, is_responsible: $("novoPapel").value === "secretario",
@@ -1007,7 +1281,9 @@ async function adicionarFuncionario() {
       "», este nome e o PIN inicial." + (pinOk ? "" : " ⚠️ Falta a migração do PIN no Supabase.") + "</span>";
     await sincronizar(true);
   } catch (e) {
-    $("adicionarEstado").innerHTML = '<span class="erro">❌ ' + esc(e.message) + "</span>";
+    const repetido = /23505|duplicate key|unique/i.test(String(e.message));
+    $("adicionarEstado").innerHTML = '<span class="erro">❌ ' +
+      esc(repetido ? "Já existe uma pessoa com esse nome nesta empresa. Escolhe um nome diferente — por exemplo, junta o apelido." : e.message) + "</span>";
   } finally { $("adicionar").disabled = false; }
 }
 
@@ -1049,6 +1325,15 @@ document.querySelectorAll("nav button").forEach(b =>
     document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
     for (const a of ["inicio", "changelog", "agenda", "ponto", "equipa"])
       $("aba-" + a).hidden = a !== aba;
+    /* v4.4: ao abrir o Ponto, pré-selecionar a obra habitual de quem
+       marca (patrão/secretário), uma vez por sessão/alteração — depois
+       a escolha manual no seletor de obra manda. */
+    if (aba === "ponto" && !pontoPreSelecionado && possoPonto() &&
+        eu.home_worksite_id && worksites.some(w => w.id === eu.home_worksite_id)) {
+      filtroObra = eu.home_worksite_id;
+      pontoPreSelecionado = true;
+      desenhar();
+    }
     window.scrollTo(0, 0);
   }));
 
@@ -1057,7 +1342,12 @@ $("criar").addEventListener("click", criarEmpresa);
 $("entrar").addEventListener("click", entrarEmpresa);
 $("publicar").addEventListener("click", publicar);
 $("criarObra").addEventListener("click", criarObra);
-$("obraSel").addEventListener("change", () => { filtroObra = $("obraSel").value; desenhar(); });
+$("obraSel").addEventListener("change", () => {
+  filtroObra = $("obraSel").value;
+  pontoPreSelecionado = true; // escolha manual manda a partir daqui
+  desenhar();
+});
+$("corrigirMeuNome").addEventListener("click", () => { if (eu) corrigirNome(eu.id); });
 $("adicionar").addEventListener("click", adicionarFuncionario);
 $("adicionarExterno").addEventListener("click", adicionarExterno);
 $("externoObra").addEventListener("change", () => { $("externoObra").dataset.tocado = "1"; });
@@ -1073,12 +1363,12 @@ $("ativarNotif").addEventListener("click", async () => {
 $("sincronizar").addEventListener("click", () =>
   sincronizar(true).catch(e => alert("❌ " + e.message)));
 $("sair").addEventListener("click", () => {
-  if (!confirm("Sair desta empresa neste aparelho? Os dados ficam no Supabase.")) return;
-  limparSessao();
-  clearInterval(timer);
-  empresa = eu = null; assinatura = ""; filtroObra = ""; worksites = []; externals = []; externosOk = true; pinOk = true;
-  $("app").hidden = true; $("barra").hidden = true; $("entrada").hidden = false;
-  $("subtitulo").textContent = "Construímos espaços. Criamos confiança.";
+  const nomeEmpresa = empresa ? empresa.name : "esta empresa";
+  if (!confirm("🚪 Sair de «" + nomeEmpresa + "» neste aparelho?\n\n" +
+      "Apaga só a sessão guardada aqui. O teu registo e o histórico ficam na empresa — nada é apagado no servidor.\n\n" +
+      "Depois podes entrar ou criar outra empresa com nome da empresa + o teu nome + PIN. " +
+      "Para voltares a esta, entra outra vez com o nome dela + o teu nome + o mesmo PIN.")) return;
+  sairDestaEmpresaLocal("✅ Saíste de «" + nomeEmpresa + "» neste aparelho. Agora entra ou cria outra empresa: nome da empresa + o teu nome + PIN.");
 });
 
 /* aviso se a página foi aberta como ficheiro ou em pré-visualização:
@@ -1107,6 +1397,11 @@ $("sair").addEventListener("click", () => {
     eu = ms.find(m => m.id === s.memberId) ||
          ms.find(m => s.name && m.name.toLowerCase() === s.name.toLowerCase()) || null;
     if (!eu) { limparSessao(); empresa = null; return; }
+    if (eu.active === false) {
+      limparSessao(); empresa = null; eu = null;
+      $("entrarEstado").innerHTML = '<span class="erro">🚪 Foste removido da equipa dessa empresa por um patrão. O histórico fica guardado; podes entrar noutra empresa com nome da empresa + o teu nome + PIN.</span>';
+      return;
+    }
     abrirApp();
   } catch (e) { /* sem rede: fica no ecrã de entrada */ }
 })();
