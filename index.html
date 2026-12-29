@@ -80,8 +80,13 @@
         função. Só há um limite: <b>o último patrão não pode ser despromovido</b> — a empresa
         tem de ter pelo menos um patrão. Cada patrão entra com o seu nome + o seu PIN.</p>
         <p><b>👷 Funcionário:</b> em «Entrar» escreve o <b>nome da empresa</b>, o teu nome e o teu PIN
-        de 4 dígitos. Na primeira vez o PIN que escreveres fica a ser o teu;
-        depois tens de usar sempre o mesmo.</p>
+        de 4 dígitos. Se o teu nome ainda não existir nessa empresa, isto cria um
+        <b>pedido de entrada pendente</b>: o PIN que escreveres fica a ser o teu, mas
+        <b>ainda não entras nem vês dados</b> — um patrão tem de aprovar o pedido na aba
+        <b>Equipa</b>. Enquanto estiver pendente, repetir o mesmo nome + o mesmo PIN mostra
+        outra vez «Pedido enviado. Um patrão tem de aprovar na aba Equipa.»; com o PIN errado,
+        a entrada é recusada. Depois de aprovado, entras com o mesmo nome + o mesmo PIN.
+        Quem o patrão adiciona na Equipa (e quem cria a empresa) fica logo aprovado.</p>
         <p><b>📱 iPhone:</b> abre o link no Safari → Partilhar → <b>Adicionar ao ecrã principal</b>.
         Fica como uma app; depois é só abrir e entrar com nome da empresa + nome + PIN.</p>
         <p><b>🔐 Esqueceste o PIN?</b> Pede a um patrão: na aba <b>Equipa</b> ele carrega em
@@ -93,8 +98,8 @@
         <p><b>🚪 Mudar de empresa (transferência):</b> na aba <b>Equipa</b> carrega em
         «Sair desta empresa» e confirma. Isto apaga só a sessão neste aparelho — o teu registo e
         o histórico ficam na empresa antiga. Depois, neste ecrã, entras na empresa nova com
-        <b>nome da empresa nova + o teu nome + o teu PIN</b> (nome novo nessa empresa entra como
-        funcionário; o patrão de lá pode mudar a tua função na Equipa). Para voltares à empresa
+        <b>nome da empresa nova + o teu nome + o teu PIN</b> (nome novo nessa empresa fica
+        pendente até um patrão de lá aprovar na Equipa; depois o patrão pode mudar a tua função). Para voltares à empresa
         antiga, entra outra vez com o nome dela + o teu nome + o mesmo PIN.</p>
         <p><b>🏗️ Obra habitual:</b> o patrão ou o secretário podem definir, na Equipa, a obra
         habitual de cada pessoa. Quem marca o ponto abre já nessa obra e, ao marcar o ponto de
@@ -109,7 +114,8 @@
       <input id="nomePatrao" placeholder="Ex.: Patrão" autocomplete="name">
       <label for="pinPatrao">🔐 O teu PIN de patrão (4 dígitos)</label>
       <input id="pinPatrao" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="new-password" type="password">
-      <p class="muted">É este PIN que impede um funcionário de entrar como patrão só escrevendo o teu nome.</p>
+      <p class="muted">É este PIN que impede um funcionário de entrar como patrão só escrevendo o teu nome.
+      Quem cria a empresa fica logo aprovado.</p>
       <button id="criar">Criar empresa ONLINE</button>
       <p id="criarEstado" class="muted"></p>
     </div>
@@ -121,7 +127,8 @@
       <input id="nomeFunc" placeholder="Ex.: Lobinho" autocomplete="name">
       <label for="pinFunc">🔐 O teu PIN (4 dígitos)</label>
       <input id="pinFunc" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="current-password" type="password">
-      <p class="muted">Nome novo? Entras como funcionário e o PIN que escreveres fica a ser o teu.
+      <p class="muted">Nome novo? Fica um pedido pendente (o PIN que escreveres fica a ser o teu)
+      e só entras depois de um patrão aprovar na aba Equipa — até lá não vês dados.
       Nome que já existe (incluindo o patrão) exige o PIN certo.</p>
       <button id="entrar">Entrar ONLINE</button>
       <p id="entrarEstado" class="muted"></p>
@@ -161,6 +168,13 @@
       Até lá, remover membros e definir a obra habitual não ficam guardados no servidor —
       corrigir o nome, sair desta empresa e o resto funcionam na mesma.</p>
     </div>
+    <div class="card" id="avisoMigracaoV45" hidden>
+      <b>⚠️ Aprovação de novos membros (v4.5)</b>
+      <p class="muted" style="margin:6px 0 0">Precisa da migração v4.5 no Supabase
+      (coluna <b>approved</b> na tabela members).
+      Até lá, a aprovação <b>não está ativa</b>: um nome novo entra logo como antes,
+      sem esperar por um patrão. O resto funciona na mesma.</p>
+    </div>
     <div class="card" id="obraCard" hidden>
       <label for="obraSel" style="margin-top:0">🏗️ Obra</label>
       <select id="obraSel"></select>
@@ -180,6 +194,7 @@
       </div>
       <div id="resumoObras"></div>
       <div id="materialPendentes"></div>
+      <div id="pedidosPendentes"></div>
       <div class="card">
         <div class="big">📊 Últimos 7 dias — entradas por funcionário</div>
         <div id="semana"></div>
@@ -255,10 +270,16 @@
         qualquer patrão promove qualquer membro a patrão e despromove um patrão para outra função,
         incluindo a si próprio. O último patrão não pode sair dessa função — a empresa tem de ter
         pelo menos um patrão.</p>
+        <p class="muted">⏳ <b>Pedidos de entrada pendentes</b> (nome novo no ecrã de entrada)
+        aparecem em destaque aqui e no Início, só para os patrões: <b>Aprovar</b> deixa a pessoa
+        entrar com o nome + PIN que definiu; <b>Recusar</b> desativa o pedido sem apagar nada.
+        Até ser aprovado, o pedido não entra, não vê dados e não aparece como membro nem no ponto.
+        Membros adicionados aqui pelo patrão ficam logo aprovados.</p>
         <p class="muted">✏️ Cada pessoa corrige o próprio nome («Corrigir nome»); o patrão corrige
         o de qualquer membro. 🚪 O patrão pode remover um membro: deixa de aparecer aqui e no
         ponto novo, mas o histórico fica guardado. 🏗️ Patrão/secretário definem a obra habitual
         de cada um.</p>
+        <div id="equipaPendentes"></div>
         <div id="equipa"></div>
       </div>
       <div class="card">
@@ -277,7 +298,8 @@
         <input id="novoNome" placeholder="Ex.: Manel" autocomplete="off">
         <label for="novoPin">🔐 PIN inicial dele (4 dígitos)</label>
         <input id="novoPin" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" type="password">
-        <p class="muted">Diz-lhe este PIN: é com ele que entra. Pode mudá-lo depois.</p>
+        <p class="muted">Diz-lhe este PIN: é com ele que entra. Pode mudá-lo depois.
+        Adicionado pelo patrão, fica logo aprovado — não precisa de aprovação.</p>
         <label for="novoPapel">Papel</label>
         <select id="novoPapel">
           <option value="funcionario">Funcionário — só vê</option>
@@ -293,7 +315,7 @@
         <p class="muted">Sair apaga só a sessão neste aparelho: o teu registo e o histórico ficam
         nesta empresa. Depois podes entrar ou criar outra empresa com nome da empresa + o teu
         nome + PIN (é assim que se faz a transferência para outra empresa).</p>
-        <p class="muted">☁️ Online via Supabase · atualiza sozinho a cada 8 segundos. · Web v4.4</p>
+        <p class="muted">☁️ Online via Supabase · atualiza sozinho a cada 8 segundos. · Web v4.5</p>
         <p class="muted">🔔 Notificações: os patrões recebem aviso de pedidos de material novos quando
         esta página está aberta e sincroniza (e vê o contador na Agenda). Sem servidor de push,
         com a página fechada não há notificação — é o limite honesto do protótipo.</p>
@@ -308,7 +330,7 @@
   <button data-aba="changelog"><span class="ico">📋</span>Changelog</button>
   <button data-aba="agenda"><span class="ico">📦</span><span id="agendaBadge">Agenda</span></button>
   <button data-aba="ponto"><span class="ico">🕐</span>Ponto</button>
-  <button data-aba="equipa"><span class="ico">👥</span>Equipa</button>
+  <button data-aba="equipa"><span class="ico">👥</span><span id="equipaBadge">Equipa</span></button>
 </nav>
 
 <script>
@@ -368,6 +390,9 @@ let externals = [], externosOk = true;
 /* v4.4: members.active + members.home_worksite_id vêm de migração separada.
    Detetados no sincronizar (select=*); sem as colunas, degrada sem crashar. */
 let membrosActiveOk = true, obraHabitualOk = true, pontoPreSelecionado = false;
+/* v4.5: members.approved (migração separada). Sem a coluna, aprovacaoOk=false
+   e degrada para o comportamento antigo, com aviso honesto — sem crashar. */
+let aprovacaoOk = true;
 let categoria = "Feito", filtro = "Hoje", timer = null, assinatura = "", pinOk = true, funcoesOk = true;
 const materialConhecido = new Set(); let materialSemeado = false;
 
@@ -450,7 +475,49 @@ const possoPonto = () => eu && (eu.role === "patrao" || eu.role === "secretario"
 /* v4.4: membro removido = active=false (soft): some da Equipa e do ponto
    novo, mas o histórico (ponto/changelog) nunca é apagado. */
 const membroAtivo = m => m.active !== false;
-const totalPatroesAtivos = () => members.filter(m => m.role === "patrao" && membroAtivo(m)).length;
+/* v4.5: pendente = approved=false e ainda ativo. approved null/ausente
+   (membro antigo / sem migração) conta como aprovado, para não trancar ninguém. */
+const membroAprovado = m => m.approved !== false;
+const membroPendente = m => m.approved === false && membroAtivo(m);
+const totalPatroesAtivos = () => members.filter(m => m.role === "patrao" && membroAtivo(m) && membroAprovado(m)).length;
+const erroColunaAprovacao = e => /approved/i.test(String(e && e.message));
+const MSG_PEDIDO_PENDENTE = "Pedido enviado. Um patrão tem de aprovar na aba Equipa.";
+const MSG_MIGRACAO_V45 = "⚠️ Falta a migração v4.5 no Supabase (coluna approved na tabela members). A aprovação ainda não está ativa no servidor — corre a migração e tenta outra vez.";
+/* Deteta colunas opcionais de members a partir de um select=* (v3.1/v4.4/v4.5). */
+function detetarColunasMembros(ms) {
+  if (!ms || !ms.length) return;
+  pinOk = "pin_hash" in ms[0];
+  membrosActiveOk = "active" in ms[0];
+  obraHabitualOk = "home_worksite_id" in ms[0];
+  aprovacaoOk = "approved" in ms[0];
+}
+/* Insere membro degradando sem crashar se faltarem pin_hash/approved:
+   retira só a coluna que o servidor diz não existir e tenta outra vez.
+   Devolve true se o approved ficou mesmo guardado no servidor. */
+async function inserirMembro(corpo) {
+  for (;;) {
+    try {
+      await api("POST", "members", corpo, "return=minimal");
+      if ("approved" in corpo) aprovacaoOk = true;
+      return "approved" in corpo;
+    } catch (e) {
+      let retirou = false;
+      for (const campo of ["approved", "pin_hash"]) {
+        if (campo in corpo && String(e.message).includes(campo)) {
+          delete corpo[campo]; retirou = true;
+          if (campo === "approved") aprovacaoOk = false; else pinOk = false;
+        }
+      }
+      if (!retirou) throw e;
+    }
+  }
+}
+/* Pedido pendente: fica no ecrã de entrada, sem sessão e sem ver dados. */
+function mostrarPedidoPendente() {
+  empresa = null; eu = null;
+  $("entrarEstado").innerHTML = '<span style="color:var(--amber);font-weight:700">' +
+    esc(MSG_PEDIDO_PENDENTE) + "</span>";
+}
 const erroColunaV44 = e => /active|home_worksite_id|PGRST204|42703|column/i.test(String(e && e.message));
 const MSG_MIGRACAO_V44 = "⚠️ Falta a migração v4.4 no Supabase (colunas active e home_worksite_id na tabela members). Não mudei nada no servidor — corre a migração e tenta outra vez.";
 const msgNomeMembroRepetido = nome => "⚠️ Já existe uma pessoa com esse nome nesta empresa: «" + nome +
@@ -482,11 +549,7 @@ async function sincronizar(forcar) {
   if (ws) worksites = ws;
   externals = ext || [];
   if (filtroObra && !worksites.some(w => w.id === filtroObra)) filtroObra = "";
-  if (ms.length) {
-    pinOk = "pin_hash" in ms[0];
-    membrosActiveOk = "active" in ms[0];
-    obraHabitualOk = "home_worksite_id" in ms[0];
-  }
+  detetarColunasMembros(ms);
   for (const m of ms) {
     if (m.is_responsible && m.role !== "patrao" && m.role !== "secretario") m.role = "secretario";
     m.is_responsible = m.role === "secretario";
@@ -499,6 +562,11 @@ async function sincronizar(forcar) {
   if (eu && eu.active === false) {
     // um patrão removeu-me da equipa: fechar a sessão neste aparelho
     sairDestaEmpresaLocal("🚪 Foste removido da equipa desta empresa por um patrão. O teu histórico fica guardado. Podes entrar noutra empresa com nome da empresa + o teu nome + PIN.");
+    return;
+  }
+  if (eu && eu.approved === false) {
+    // deixou de estar aprovado: fechar a sessão, sem ver dados
+    sairDestaEmpresaLocal(MSG_PEDIDO_PENDENTE);
     return;
   }
   if (eu) guardarSessao(); // nome corrigido fica também na sessão guardada
@@ -530,6 +598,20 @@ function cartaoEntrada(e) {
     "</article>";
 }
 
+/* v4.5: pedidos pendentes em destaque (só patrão aprova/recusa) */
+function htmlPedidosPendentes(pendentes) {
+  return pendentes.map(m =>
+    '<div class="card pendente"><div class="big">⏳ Pedido de entrada pendente</div>' +
+    "<p><b>" + esc(m.name) + "</b> quer entrar como " + esc(papelTexto(m.role)) + ".</p>" +
+    '<p class="muted">Ainda não entrou nem vê dados. Aprovar deixa-o entrar com o nome + PIN que definiu; ' +
+    "recusar desativa o pedido sem apagar nada.</p>" +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+    '<button class="mini" data-aprovar-membro="' + esc(m.id) + '">✅ Aprovar</button>' +
+    '<button class="mini ghost" data-recusar-membro="' + esc(m.id) + '">🚪 Recusar</button>' +
+    "</div></div>"
+  ).join("");
+}
+
 function desenhar() {
   if (!empresa || !eu) return;
   const hoje = hojeISO();
@@ -543,7 +625,7 @@ function desenhar() {
     if (chave && a.day === hoje && (!filtroObra || a.worksite_id === filtroObra) &&
         !(chave in pontoHoje)) pontoHoje[chave] = a.status;
   }
-  const equipa = members.filter(m => m.role !== "patrao" && membroAtivo(m));
+  const equipa = members.filter(m => m.role !== "patrao" && membroAtivo(m) && membroAprovado(m));
   /* Externos ativos: com obra só nessa obra (em «Todas» aparecem, só para ver);
      sem obra aparecem sempre. */
   const externosVisiveis = externals.filter(x => x.active !== false &&
@@ -569,6 +651,7 @@ function desenhar() {
   $("avisoMigracaoPin").hidden = pinOk;
   $("avisoMigracaoExternos").hidden = externosOk;
   $("avisoMigracaoV44").hidden = membrosActiveOk && obraHabitualOk;
+  $("avisoMigracaoV45").hidden = aprovacaoOk;
   $("obraCard").hidden = !worksites.length;
   const sel = $("obraSel");
   const opcoes = '<option value="">Todas as obras</option>' +
@@ -610,6 +693,17 @@ function desenhar() {
     ? "<h2>🔔 📦 " + pendentes.length + " pedido(s) de material pendente(s) — vê a Agenda</h2>" +
       pendentes.map(cartaoEntrada).join("")
     : "";
+  /* v4.5: pendentes em destaque no Início e na Equipa (só patrão) */
+  const pedidosPendentes = souPatrao() ? members.filter(membroPendente) : [];
+  $("equipaBadge").textContent = "Equipa" + (pedidosPendentes.length ? " (" + pedidosPendentes.length + ")" : "");
+  $("pedidosPendentes").innerHTML = pedidosPendentes.length
+    ? "<h2>🔔 ⏳ " + pedidosPendentes.length + " pedido(s) de entrada pendente(s) — aprova ou recusa</h2>" +
+      htmlPedidosPendentes(pedidosPendentes)
+    : "";
+  $("equipaPendentes").innerHTML = pedidosPendentes.length
+    ? "<h2>⏳ Pedidos de entrada pendentes (" + pedidosPendentes.length + ")</h2>" +
+      htmlPedidosPendentes(pedidosPendentes)
+    : "";
   /* Agenda partilhada por obra: pedidos por dia pretendido */
   const pedidos = visiveis.filter(e => e.category === "Material").slice().sort((a, b) => {
     const at = a.status === "tratado", bt = b.status === "tratado";
@@ -641,7 +735,7 @@ function desenhar() {
 
   const limiteD = new Date(); limiteD.setDate(limiteD.getDate() - 6);
   const limite = hojeISO(limiteD);
-  $("semana").innerHTML = members.map(m => {
+  $("semana").innerHTML = members.filter(membroAprovado).map(m => {
     const minhas = visiveis.filter(e => e.member_id === m.id && e.entry_date >= limite);
     const detalhes = minhas.filter(e => e.category === "Detalhe").length;
     return "<p>• <b>" + esc(m.name) + "</b> (" + esc(papelTexto(m.role)) +
@@ -718,7 +812,7 @@ function desenhar() {
   const totalPatroes = totalPatroesAtivos();
   const removidos = members.filter(m => !membroAtivo(m)).length;
   const podeObraHabitual = souPatrao() || (eu && eu.role === "secretario");
-  $("equipa").innerHTML = members.filter(membroAtivo).map(m =>
+  $("equipa").innerHTML = members.filter(m => membroAtivo(m) && membroAprovado(m)).map(m =>
     '<div class="row" style="padding:9px 0;border-bottom:1px solid var(--line)"><div><b>' + esc(m.name) + "</b>" +
     '<div class="muted">' + esc(papelTexto(m.role)) + " — " + esc(funcaoDescricao(m.role)) +
     (eu && m.id === eu.id ? " · és tu" : "") + "</div>" +
@@ -766,6 +860,10 @@ function desenhar() {
     b.addEventListener("click", () => removerMembro(b.getAttribute("data-remover-membro"))));
   document.querySelectorAll("[data-pin]").forEach(b =>
     b.addEventListener("click", () => definirPin(b.getAttribute("data-pin"))));
+  document.querySelectorAll("[data-aprovar-membro]").forEach(b =>
+    b.addEventListener("click", () => aprovarMembro(b.getAttribute("data-aprovar-membro"))));
+  document.querySelectorAll("[data-recusar-membro]").forEach(b =>
+    b.addEventListener("click", () => recusarMembro(b.getAttribute("data-recusar-membro"))));
   $("adicionarCard").hidden = !souPatrao();
 }
 
@@ -865,6 +963,7 @@ function detetarMaterialNovo(es) {
   }
 }
 function abrirApp() {
+  if (eu && eu.approved === false) { mostrarPedidoPendente(); return; }
   pontoPreSelecionado = false;
   $("entrada").hidden = true;
   $("app").hidden = false;
@@ -896,20 +995,16 @@ async function criarEmpresa() {
     const comp = { id: novoId(), name: ne, code: code };
     await api("POST", "companies", comp, "return=minimal");
     const patrao = { id: novoId(), company_id: comp.id, name: np, role: "patrao", is_responsible: false,
-                     pin_hash: hashPin(comp.id, pin) };
-    try { await api("POST", "members", patrao, "return=minimal"); }
-    catch (e) {
-      if (!String(e.message).includes("pin_hash")) throw e;
-      pinOk = false; // migração do PIN ainda não correu: degrada sem crashar
-      const semPin = Object.assign({}, patrao); delete semPin.pin_hash;
-      await api("POST", "members", semPin, "return=minimal");
-    }
+                     approved: true, pin_hash: hashPin(comp.id, pin) };
+    await inserirMembro(patrao); // criador fica logo aprovado; sem colunas, degrada
+    if (!("approved" in patrao)) patrao.approved = true;
     empresa = comp; eu = patrao;
     abrirApp();
     alert("✅ Empresa ONLINE criada!\n\nA equipa entra com:\n• Nome da empresa: " + ne +
           "\n• O nome de cada pessoa\n• O PIN de cada pessoa" +
           "\n\nO teu PIN de patrão é só teu — não o partilhes." +
-          (pinOk ? "" : "\n\n⚠️ Falta a migração do PIN no Supabase (changelog-trabalho-migracao-pin.sql): até lá o PIN ainda não fica guardado no servidor."));
+          (pinOk ? "" : "\n\n⚠️ Falta a migração do PIN no Supabase (changelog-trabalho-migracao-pin.sql): até lá o PIN ainda não fica guardado no servidor.") +
+          (aprovacaoOk ? "" : "\n\n⚠️ Falta a migração v4.5 no Supabase (coluna approved na tabela members): até lá, a aprovação de novos membros não está ativa e um nome novo entra logo."));
   } catch (e) {
     const repetido = /23505|duplicate key|unique|companies_name/i.test(String(e.message));
     $("criarEstado").innerHTML = '<span class="erro">❌ ' +
@@ -931,19 +1026,28 @@ async function entrarEmpresa() {
     empresa = (cs || []).find(c => normalizarNome(c.name) === normalizarNome(nomeEmpresa)) || null;
     if (!empresa) throw new Error("Empresa não encontrada. Confere o nome da empresa — ou, se ainda não existe, o patrão tem de a criar primeiro.");
     const ms = await api("GET", "members?company_id=eq." + empresa.id + "&select=*&order=created_at.asc");
-    if (ms.length) {
-    pinOk = "pin_hash" in ms[0];
-    membrosActiveOk = "active" in ms[0];
-    obraHabitualOk = "home_worksite_id" in ms[0];
-  }
+    detetarColunasMembros(ms);
+    if (!ms.length) {
+      /* empresa sem membros: select=* não mostra colunas — sondar a coluna
+         approved para detetar a ausência sem crashar */
+      try { await api("GET", "members?select=approved&limit=1"); aprovacaoOk = true; }
+      catch (e) { if (erroColunaAprovacao(e)) aprovacaoOk = false; else throw e; }
+    }
     eu = ms.find(m => normalizarNome(m.name) === normalizarNome(nome)) || null;
     if (eu && eu.active === false) {
       if (pinOk && eu.pin_hash && eu.pin_hash !== hashPin(empresa.id, pin))
         throw new Error("PIN errado. Não entras como " + eu.name + ".");
+      if (eu.approved === false)
+        throw new Error("O pedido de entrada de «" + eu.name + "» foi recusado por um patrão, por isso já não entra aqui. Se foi engano, fala com um patrão para te reativar na Equipa — ou entra noutra empresa com nome da empresa + o teu nome + PIN.");
       throw new Error("«" + eu.name + "» foi removido da equipa desta empresa por um patrão, por isso já não entra aqui. O histórico fica guardado. Se voltaste a trabalhar cá, pede a um patrão para te reativar na Equipa — ou entra noutra empresa com nome da empresa + o teu nome + PIN.");
     }
     if (eu && pinOk && eu.pin_hash && eu.pin_hash !== hashPin(empresa.id, pin))
       throw new Error("PIN errado. Não entras como " + eu.name + ".");
+    if (eu && eu.approved === false) {
+      /* repetir nome+PIN enquanto pendente: mesma mensagem, sem entrar */
+      mostrarPedidoPendente();
+      return;
+    }
     if (eu && pinOk && !eu.pin_hash) {
       // membro antigo sem PIN: primeira entrada v3.1 define-o
       eu.pin_hash = hashPin(empresa.id, pin);
@@ -951,17 +1055,18 @@ async function entrarEmpresa() {
         { pin_hash: eu.pin_hash }, "return=minimal");
       alert("🔐 PIN definido para " + eu.name + ". Guarda-o bem.");
     }
+    let nomeNovo = false;
     if (!eu) {
+      /* nome novo: cria pedido pendente (approved=false) e NÃO entra */
+      nomeNovo = true;
       eu = { id: novoId(), company_id: empresa.id, name: nome, role: "funcionario", is_responsible: false,
-             pin_hash: hashPin(empresa.id, pin) };
-      try { await api("POST", "members", eu, "return=minimal"); }
-      catch (e) {
-        if (!String(e.message).includes("pin_hash")) throw e;
-        pinOk = false;
-        const semPin = Object.assign({}, eu); delete semPin.pin_hash;
-        await api("POST", "members", semPin, "return=minimal");
-      }
+             approved: false, pin_hash: hashPin(empresa.id, pin) };
+      const pedidoGuardado = await inserirMembro(eu);
+      if (pedidoGuardado) { mostrarPedidoPendente(); return; }
+      /* sem coluna approved: degrada para o comportamento antigo, avisando */
     }
+    if (nomeNovo && !aprovacaoOk)
+      alert("⚠️ Falta a migração v4.5 no Supabase (coluna approved na tabela members): a aprovação ainda não está ativa, por isso entraste logo como antes, sem esperar por um patrão.");
     if (!pinOk) alert("⚠️ Falta a migração do PIN no Supabase: o PIN ainda não é confirmado no servidor.");
     abrirApp();
   } catch (e) {
@@ -1074,7 +1179,7 @@ async function definirFuncao(memberId, role) {
        sido despromovido entretanto e este passar a ser o último. */
     try {
       const atuais = await api("GET", "members?company_id=eq." + empresa.id + "&select=*");
-      const patroesAgora = (atuais || []).filter(m => m.role === "patrao" && m.active !== false).length;
+      const patroesAgora = (atuais || []).filter(m => m.role === "patrao" && m.active !== false && m.approved !== false).length;
       if (patroesAgora <= 1) {
         alert("⚠️ A empresa tem de ter pelo menos um patrão.\n\n" + alvo.name +
           " é o último patrão e não pode ser despromovido. Promove outra pessoa a patrão primeiro.");
@@ -1169,7 +1274,7 @@ async function removerMembro(memberId) {
     // reconfirmar no servidor: outro patrão pode ter saído entretanto
     try {
       const atuais = await api("GET", "members?company_id=eq." + empresa.id + "&select=*");
-      if ((atuais || []).filter(x => x.role === "patrao" && x.active !== false).length <= 1) {
+      if ((atuais || []).filter(x => x.role === "patrao" && x.active !== false && x.approved !== false).length <= 1) {
         alert("⚠️ " + m.name + " passou a ser o último patrão e não pode ser removido.");
         await sincronizar(true).catch(() => {});
         return;
@@ -1187,6 +1292,44 @@ async function removerMembro(memberId) {
     await sincronizar(true);
   } catch (e) {
     if (erroColunaV44(e)) { membrosActiveOk = false; desenhar(); alert(MSG_MIGRACAO_V44); }
+    else alert("❌ " + e.message);
+  }
+}
+
+/* v4.5 — patrão aprova pedido pendente: passa a entrar com nome+PIN */
+async function aprovarMembro(memberId) {
+  const m = members.find(x => x.id === memberId);
+  if (!m) return;
+  if (!souPatrao()) { alert("Só um patrão pode aprovar pedidos de entrada."); return; }
+  if (!confirm("✅ Aprovar " + m.name + "?\n\nPassa a entrar com o nome + PIN que definiu e a ver os dados da empresa.")) return;
+  try {
+    await api("PATCH", "members?id=eq." + encodeURIComponent(memberId),
+      { approved: true }, "return=minimal");
+    aprovacaoOk = true;
+    alert("✅ " + m.name + " aprovado. Já pode entrar com o nome + PIN dele.");
+    await sincronizar(true);
+  } catch (e) {
+    if (erroColunaAprovacao(e)) { aprovacaoOk = false; desenhar(); alert(MSG_MIGRACAO_V45); }
+    else alert("❌ " + e.message);
+  }
+}
+
+/* v4.5 — patrão recusa pedido pendente (soft: active=false, approved=false;
+   nada é apagado e um patrão pode reativar em «Adicionar membro») */
+async function recusarMembro(memberId) {
+  const m = members.find(x => x.id === memberId);
+  if (!m) return;
+  if (!souPatrao()) { alert("Só um patrão pode recusar pedidos de entrada."); return; }
+  if (!confirm("🚪 Recusar o pedido de " + m.name + "?\n\nNão entra nesta empresa. Nada é apagado: se foi engano, um patrão pode reativá-lo em «Adicionar membro» com o mesmo nome.")) return;
+  try {
+    await api("PATCH", "members?id=eq." + encodeURIComponent(memberId),
+      { active: false, approved: false }, "return=minimal");
+    aprovacaoOk = true;
+    alert("🚪 Pedido de " + m.name + " recusado.");
+    await sincronizar(true);
+  } catch (e) {
+    if (erroColunaAprovacao(e)) { aprovacaoOk = false; desenhar(); alert(MSG_MIGRACAO_V45); }
+    else if (erroColunaV44(e)) { membrosActiveOk = false; desenhar(); alert(MSG_MIGRACAO_V44); }
     else alert("❌ " + e.message);
   }
 }
@@ -1220,7 +1363,7 @@ function sairDestaEmpresaLocal(mensagem) {
   empresa = eu = null; assinatura = ""; filtroObra = "";
   members = []; entries = []; attendance = []; worksites = []; externals = [];
   externosOk = true; pinOk = true; funcoesOk = true;
-  membrosActiveOk = true; obraHabitualOk = true; pontoPreSelecionado = false;
+  membrosActiveOk = true; obraHabitualOk = true; pontoPreSelecionado = false; aprovacaoOk = true;
   materialConhecido.clear(); materialSemeado = false;
   $("pinFunc").value = ""; $("pinPatrao").value = "";
   $("app").hidden = true; $("barra").hidden = true; $("entrada").hidden = false;
@@ -1239,6 +1382,11 @@ async function adicionarFuncionario() {
   if (!nome) { $("adicionarEstado").innerHTML = '<span class="erro">Escreve o nome.</span>'; return; }
   if (!pinValido(pin)) { $("adicionarEstado").innerHTML = '<span class="erro">Define um PIN inicial de 4 dígitos para ele.</span>'; return; }
   const existente = members.find(m => normalizarNome(m.name) === normalizarNome(nome));
+  if (existente && membroPendente(existente)) {
+    $("adicionarEstado").innerHTML = '<span class="erro">⏳ «' + esc(existente.name) +
+      "» já tem um pedido de entrada pendente. Aprova ou recusa o pedido em destaque acima (Início/Equipa).</span>";
+    return;
+  }
   if (existente && membroAtivo(existente)) {
     $("adicionarEstado").innerHTML = '<span class="erro">⚠️ Já existe uma pessoa com esse nome nesta empresa: «' +
       esc(existente.name) + "». Escolhe um nome diferente — por exemplo, junta o apelido.</span>";
@@ -1250,35 +1398,36 @@ async function adicionarFuncionario() {
       // membro removido com o mesmo nome: reativar (histórico volta a ligar-se)
       if (!confirm("«" + existente.name + "» já esteve nesta empresa e foi removido.\n\n" +
           "Reativar essa pessoa com a função e o PIN que escolheste? O histórico antigo volta a ficar ligado a ela.")) return;
-      const corpo = { active: true, role: $("novoPapel").value,
+      const corpo = { active: true, approved: true, role: $("novoPapel").value,
                       is_responsible: $("novoPapel").value === "secretario" };
       if (pinOk) corpo.pin_hash = hashPin(empresa.id, pin);
       try { await api("PATCH", "members?id=eq." + encodeURIComponent(existente.id), corpo, "return=minimal"); }
       catch (e) {
-        if (erroColunaV44(e)) { membrosActiveOk = false; desenhar(); throw new Error(MSG_MIGRACAO_V44); }
-        throw e;
+        if (erroColunaAprovacao(e)) {
+          /* sem coluna approved: reativa na mesma, aprovação não está ativa */
+          aprovacaoOk = false; delete corpo.approved;
+          await api("PATCH", "members?id=eq." + encodeURIComponent(existente.id), corpo, "return=minimal");
+        }
+        else if (erroColunaV44(e)) { membrosActiveOk = false; desenhar(); throw new Error(MSG_MIGRACAO_V44); }
+        else throw e;
       }
       $("novoNome").value = ""; $("novoPin").value = "";
       $("adicionarEstado").innerHTML = '<span class="ok">✅ «' + esc(existente.name) +
-        "» reativado. Entra com o nome da empresa, este nome e o PIN que definiste.</span>";
+        "» reativado e aprovado. Entra com o nome da empresa, este nome e o PIN que definiste." +
+        (aprovacaoOk ? "" : " ⚠️ Falta a migração v4.5 (coluna approved): a aprovação ainda não está ativa.") + "</span>";
       await sincronizar(true);
       return;
     }
     const novo = {
       id: novoId(), company_id: empresa.id, name: nome,
       role: $("novoPapel").value, is_responsible: $("novoPapel").value === "secretario",
-      pin_hash: hashPin(empresa.id, pin)
+      approved: true, pin_hash: hashPin(empresa.id, pin)
     };
-    try { await api("POST", "members", novo, "return=minimal"); }
-    catch (e) {
-      if (!String(e.message).includes("pin_hash")) throw e;
-      pinOk = false;
-      const semPin = Object.assign({}, novo); delete semPin.pin_hash;
-      await api("POST", "members", semPin, "return=minimal");
-    }
+    await inserirMembro(novo); // adicionado pelo patrão: logo aprovado
     $("novoNome").value = ""; $("novoPin").value = "";
-    $("adicionarEstado").innerHTML = '<span class="ok">✅ Adicionado. Ele entra com o nome da empresa «' + esc(empresa.name) +
-      "», este nome e o PIN inicial." + (pinOk ? "" : " ⚠️ Falta a migração do PIN no Supabase.") + "</span>";
+    $("adicionarEstado").innerHTML = '<span class="ok">✅ Adicionado e aprovado. Ele entra com o nome da empresa «' + esc(empresa.name) +
+      "», este nome e o PIN inicial." + (pinOk ? "" : " ⚠️ Falta a migração do PIN no Supabase.") +
+      (aprovacaoOk ? "" : " ⚠️ Falta a migração v4.5 (coluna approved): a aprovação ainda não está ativa.") + "</span>";
     await sincronizar(true);
   } catch (e) {
     const repetido = /23505|duplicate key|unique/i.test(String(e.message));
@@ -1394,12 +1543,17 @@ $("sair").addEventListener("click", () => {
     if (!cs.length) { limparSessao(); return; }
     empresa = cs[0];
     const ms = await api("GET", "members?company_id=eq." + empresa.id + "&select=*");
+    detetarColunasMembros(ms);
     eu = ms.find(m => m.id === s.memberId) ||
          ms.find(m => s.name && m.name.toLowerCase() === s.name.toLowerCase()) || null;
     if (!eu) { limparSessao(); empresa = null; return; }
     if (eu.active === false) {
       limparSessao(); empresa = null; eu = null;
       $("entrarEstado").innerHTML = '<span class="erro">🚪 Foste removido da equipa dessa empresa por um patrão. O histórico fica guardado; podes entrar noutra empresa com nome da empresa + o teu nome + PIN.</span>';
+      return;
+    }
+    if (eu.approved === false) {
+      limparSessao(); mostrarPedidoPendente();
       return;
     }
     abrirApp();
